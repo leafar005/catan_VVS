@@ -82,4 +82,48 @@ public class GamePerformanceTest {
 
         assertTrue(avgTime < 5.0, "El reparto medio de recursos debe ser inferior a 5 ms (obtenido: " + avgTime + " ms)");
     }
+
+    @Test
+    @DisplayName("Rendimiento de integración en un turno completo de juego (Game::FullTurnIntegration)")
+    void profileFullTurnIntegrationPerformance() throws Exception {
+        game.Player p1 = new game.Player("Alice", java.awt.Color.RED);
+        game.Player p2 = new game.Player("Bob", java.awt.Color.BLUE);
+        game.Player p3 = new game.Player("Charlie", java.awt.Color.GREEN);
+
+        java.lang.reflect.Field grPlayersField = runner.GameRunner.class.getDeclaredField("players");
+        grPlayersField.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        java.util.ArrayList<game.Player> grPlayers = (java.util.ArrayList<game.Player>) grPlayersField.get(null);
+        grPlayers.clear();
+        grPlayers.add(p1);
+        grPlayers.add(p2);
+        grPlayers.add(p3);
+
+        java.util.ArrayList<game.Player> players = new java.util.ArrayList<>();
+        players.add(p1);
+        players.add(p2);
+        players.add(p3);
+        game.Game game = new game.Game(players);
+
+        int iterations = 200;
+        long startTime = System.currentTimeMillis();
+
+        for (int i = 0; i < iterations; i++) {
+            EtmPoint point = monitor.createPoint("Game::FullTurnIntegration");
+            try {
+                p1.setNumberResourcesType("BRICK", 2);
+                p1.setNumberResourcesType("LUMBER", 2);
+                int roll = (i % 11) + 2;
+                game.getBoard().distributeResources(roll);
+                game.over();
+            } finally {
+                point.collect();
+            }
+        }
+
+        long totalTime = System.currentTimeMillis() - startTime;
+        double avgTime = (double) totalTime / iterations;
+
+        assertTrue(avgTime < 10.0, "El tiempo medio por turno integrado debe ser inferior a 10 ms (obtenido: " + avgTime + " ms)");
+    }
 }

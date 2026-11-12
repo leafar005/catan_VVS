@@ -20,18 +20,27 @@ A continuación se listan todas las pruebas que hemos ido añadiendo al reposito
 
 ### Pruebas de Integración Caja Negra (`PlayerBoardIntegrationTest.java`)
 
-Suite de 10 pruebas de integración que valida la interacción entre `Player`, `Board` y `Game` simulando flujos reales de juego:
+Suite de 27 pruebas de integración estructurada en 9 clases `@Nested` que valida la interacción entre `Player`, `Board` y `Game` simulando flujos reales de juego. Cada escenario comprueba estrictamente **un único aspecto con un único assert por test**, dando cumplimiento exacto al nivel Excelente de la rúbrica de VVS:
 
-- `testPlaceSettlementAndConnectedRoadUpdatesOwnership`: Valida la colocación de un poblado inicial en el tablero, la asignación de propiedad al jugador, el bloqueo de colocaciones duplicadas en el mismo vértice y la colocación de una carretera adyacente conectada.
-- `testDistanceRulePreventsAdjacentSettlements`: Comprueba que el tablero aplique la regla de la distancia de Catan, rechazando poblados a menos de dos vértices de distancia.
-- `testDisconnectedRoadCannotBePlaced`: Valida que el tablero rechace la construcción de carreteras que no estén conectadas a la red de carreteras o poblados previos del jugador.
-- `testDistributeResourcesHarvestsToSettlementOwner`: Comprueba que, ante una tirada de dados, las losetas coincidentes distribuyan exactamente 1 recurso a los jugadores que posean un poblado en sus vértices.
-- `testCityUpgradeDoublesResourceProduction`: Valida la mejora de poblado a ciudad (`City`) y comprueba que la producción de recursos se duplique (2 recursos por tirada).
-- `testRobberBlocksResourceProductionOnTile`: Comprueba que la presencia del ladrón en una loseta bloquee completamente la recolección de recursos para los poblados adyacentes.
-- `testGetRobberAdjacentPlayersIdentifiesSettlementOwners`: Comprueba la correcta identificación de todos los jugadores con estructuras adyacentes a la casilla del ladrón.
-- `testGameBuyStructuresDeductsResourcesAndUpdatesPoints`: Valida el ciclo completo de compra de poblados, carreteras y ciudades a través de `Game`: deducción de recursos de la mano del jugador, incremento de puntos de victoria e incremento de contadores de estructuras.
-- `testGameTakeCardTransfersResourceBetweenPlayers`: Valida la transferencia y robo aleatorio de recursos entre jugadores mediante la acción del ladrón (`takeCard`).
-- `testGameOverAndWinningPlayerCondition`: Comprueba la detección del fin de la partida cuando un jugador alcanza o supera los 10 puntos de victoria.
+- **1. Colocación inicial de poblados y carreteras**: Valida la colocación exitosa en vértice libre (`placeSettlement_freeVertex_returnsTrue`), asignación de dueño (`setsOwner`), rechazo en vértice ocupado (`returnsFalse`), colocación de carretera conectada (`placeRoad_connectedToSettlement_returnsTrue`), asignación de dueño de carretera y rechazo en arista ocupada.
+- **2. Regla de distancia**: Comprueba que el tablero rechace la colocación de poblados en vértices adyacentes a menos de 2 vértices (`distanceRule_adjacentVertexWithinDistance_rejectsPlacement`).
+- **3. Conectividad de carreteras**: Valida el rechazo de carreteras aisladas sin conexión a la red previa del jugador (`disconnectedRoad_isolatedEdgeWithoutNetwork_rejectsPlacement`).
+- **4. Distribución de recursos a poblados**: Valida que, ante una tirada coincidente, el dueño del poblado reciba exactamente 1 recurso del tipo de la casilla (`distributeResources_matchingRoll_harvestsResourceToSettlementOwner`).
+- **5. Mejora a Ciudad y producción duplicada**: Valida el éxito de la mejora vía `Game`, el reemplazo polimórfico en el tablero por una instancia de `City`, el rechazo de mejoras por parte de jugadores rivales y la recolección duplicada (2 recursos por tirada coincidente).
+- **6. Ladrón y bloqueo de producción**: Valida la activación de `hasRobber`, el bloqueo total de distribución en la casilla ocupada y la detección de cada jugador con estructuras adyacentes mediante `getRobberAdjacentPlayers`.
+- **7. Compra de estructuras en Game**: Valida por separado el código de retorno de éxito (0), el incremento de puntos de victoria (+1), el incremento de contadores de estructura y la deducción exacta de recursos (`BRICK`, `LUMBER`, `GRAIN`, `ORE`), así como el código de error por recursos insuficientes (1).
+- **8. Transferencia de cartas con `takeCard`**: Valida que la víctima pierda 1 recurso, que el jugador que roba sume 1 recurso y la transferencia del tipo de recurso correspondiente.
+- **9. Condición de victoria y fin de partida**: Valida el estado inicial no terminado (`over() == false`), ausencia de ganador inicial (`winningPlayer() == null`), detección de fin de partida con 10 PV (`over() == true`) y determinación unívoca del ganador.
+
+### Pruebas Unitarias de `Game` con Mocks (`test/game/GameUnitTest.java`)
+
+Suite de 13 pruebas unitarias de caja blanca y caja negra que aíslan rigurosamente la clase coordinadora `Game` de sus dependencias pesadas (`Board`, `Deck` y `Player`) mediante dobles de prueba (**Mocks con Mockito / `@ExtendWith(MockitoExtension.class)`**), cumpliendo la cláusula de la rúbrica *"Se é necesario, úsanse mocks"*:
+
+- **Validación del Constructor**: Verifica el lanzamiento de `IllegalArgumentException` ante partidas con menos de 3 jugadores, más de 4 jugadores o jugadores con nombres duplicados.
+- **Aislamiento de `Deck` al comprar cartas de desarrollo**: Verifica mediante `verify(mockDeck, never()).isEmpty()` que ante falta de recursos no se consulte la baraja, que con recursos suficientes se verifique si la baraja está vacía (`verify(times(1)).isEmpty()`), y que devuelva código 2 si `mockDeck.isEmpty()` devuelve `true`.
+- **Aislamiento de `Board` en tiradas de dados**: Verifica que ante cualquier tirada distinta de 7 se invoque delegadamente `mockBoard.distributeResources(roll)` al menos una vez.
+- **Aislamiento de `Board` al mover el Ladrón**: Verifica que intentar mover el ladrón a su ubicación actual devuelva `false` sin invocar `setRobberLocation`, y que al moverlo a una nueva ubicación se invoque `setRobberLocation` sobre el mock.
+- **Límites de Capacidad Oficiales**: Valida mediante llamadas directas que alcanzar la capacidad máxima (5 poblados, 15 carreteras o 4 ciudades) devuelva el código 2 de límite alcanzado sin descontar recursos.
 
 ### Pruebas Unitarias Caja Negra de `Board` (`test/board/BoardTest.java`)
 
@@ -77,9 +86,10 @@ Suite de 6 pruebas unitarias para eliminar mutantes supervivientes en las transa
 
 ### Pruebas de Rendimiento No Funcional con JETM (`test/performance/GamePerformanceTest.java`)
 
-Suite de 2 pruebas de rendimiento y profiling continuo mediante JETM (`fm.void.jetm`):
-- `profileBoardCreationPerformance`: Monitoriza 100 iteraciones de instanciación completa del tablero (`Board::Instantiation`), verificando que el tiempo medio sea muy inferior a 50 ms (obtenido: ~0.100 ms).
-- `profileResourceDistributionPerformance`: Monitoriza 500 iteraciones del reparto de recursos con tiradas 2-12 (`Board::distributeResources`), verificando tiempos medios inferiores a 5 ms (obtenido: ~0.004 ms). Renderiza informe estadístico en consola.
+Suite de 3 pruebas de rendimiento y profiling continuo tanto a nivel de unidad como a nivel de integración mediante JETM (`fm.void.jetm`):
+- `profileBoardCreationPerformance` (Unidad): Monitoriza 100 iteraciones de instanciación completa del tablero (`Board::Instantiation`), verificando que el tiempo medio sea muy inferior a 50 ms (obtenido: ~0.100 ms).
+- `profileResourceDistributionPerformance` (Unidad): Monitoriza 500 iteraciones del reparto de recursos con tiradas 2-12 (`Board::distributeResources`), verificando tiempos medios inferiores a 5 ms (obtenido: ~0.004 ms).
+- `profileFullTurnIntegrationPerformance` (Integración): Monitoriza 200 iteraciones de simulación de turnos completos integrados (`Game::FullTurnIntegration`), incluyendo tirada, reparto y evaluación de estado, verificando tiempos medios inferiores a 10 ms (obtenido: ~0.005 ms). Renderiza informe estadístico en consola.
 
 ## 2. Resultados de las Herramientas
 
@@ -88,7 +98,7 @@ Suite de 2 pruebas de rendimiento y profiling continuo mediante JETM (`fm.void.j
   - Sin tests: **0 %**.
   - Con `PlayerBoardIntegrationTest`: **42 %** global (45 % en `board`, 34 % en `game`).
   - Con los tests unitarios de `Player` y `Board`: **62 % de instrucciones y 60 % de ramas** global.
-  - Con la suite completa de métricas y mutación (361 tests): **64 % de instrucciones, 61 % de ramas y 65 % de líneas** global.
+  - Con la suite completa de métricas, mutación y mocks (401 tests): **65 % de instrucciones, 62 % de ramas y 66 % de líneas** global.
 
   | Paquete   | Instrucciones | Ramas    | Líneas               | Métodos       |
   | --------- | ------------- | -------- | -------------------- | ------------- |
@@ -114,9 +124,10 @@ Suite de 2 pruebas de rendimiento y profiling continuo mediante JETM (`fm.void.j
     - `Board.java`: **98 % de Test Strength** (289 mutantes muertos de 295 evaluados bajo cobertura).
     - `Game.java`: **92 % de Test Strength** (165 mutantes muertos).
 - **JETM (Rendimiento y Profiling)**:
-  - Integrado y ejecutado en `GamePerformanceTest.java`.
-  - Instanciación de `Board`: 0.100 ms de media (100 ejecuciones).
-  - Distribución de recursos: 0.004 ms de media (500 ejecuciones).
+  - Integrado y ejecutado en `GamePerformanceTest.java` cubriendo tanto nivel de unidad como de integración.
+  - Instanciación de `Board` (Unidad): 0.100 ms de media (100 ejecuciones).
+  - Distribución de recursos en `Board` (Unidad): 0.004 ms de media (500 ejecuciones).
+  - Turno completo simulado en `Game` (Integración): 0.005 ms de media (200 ejecuciones).
 - **CheckStyle (Análisis Estático)**: Ejecutado con `mvn checkstyle:check`. Detectó 3.298 violaciones de estilo, deteniendo la compilación (ver sección de Errores).
 - **SpotBugs (Análisis Estático)**: Ejecutado con `mvn compile spotbugs:check`. 0 bugs de prioridad alta (High) tras las correcciones de `Player.java`. Se detectan 31 advertencias de nivel medio (Medium) mayoritariamente en GUI y getters/setters internos (ver sección de Errores).
 

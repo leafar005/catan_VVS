@@ -56,7 +56,7 @@ Suite de 148 métodos de test activos (más 9 desactivados que documentan defect
 - **Ladrón**: `moveRobber` (misma casilla, misma X / misma Y, casilla distinta, origen y destino) y `getRobberAdjacentPlayers` (vacío, sin duplicados, dos jugadores, jugador fuera de la casilla).
 - **`getAdjacentTilesStructure`**: vértices interiores, de costa y de mar en ambas orientaciones.
 - **Propiedades jqwik**: cualquier vértice de la casilla tirada recibe 1 recurso; para cualquier tirada 2–12 el vértice central recibe tantos recursos como casillas productoras toca; tiradas > 12 o negativas nunca producen; el ladrón siempre está en una sola casilla; el dueño de cualquier vértice de la casilla del ladrón es adyacente; cualquier vértice de tierra acepta el primer poblado.
-- **Tests desactivados (`@Disabled`)**: describen el comportamiento correcto en los Issues #6, #9, #10, #11, #12, #13, #14 y #15. Se ha comprobado que fallan al activarlos; se mantienen desactivados para que PITest disponga de una suite en verde.
+- **Tests desactivados (`@Disabled`)**: describen el comportamiento correcto de las issues de GitHub [#11](https://github.com/leafar005/catan_VVS/issues/11), [#17](https://github.com/leafar005/catan_VVS/issues/17), [#18](https://github.com/leafar005/catan_VVS/issues/18), [#19](https://github.com/leafar005/catan_VVS/issues/19), [#20](https://github.com/leafar005/catan_VVS/issues/20), [#21](https://github.com/leafar005/catan_VVS/issues/21), [#22](https://github.com/leafar005/catan_VVS/issues/22) y [#23](https://github.com/leafar005/catan_VVS/issues/23) (Issues #6 y #9–#15 de la sección 3). El motivo de cada `@Disabled` cita el número de GitHub. Se ha comprobado que fallan al activarlos; se mantienen desactivados para que PITest disponga de una suite en verde.
 
 ### Pruebas Unitarias de `Deck` (`test/board/DeckTest.java`)
 
@@ -107,7 +107,7 @@ Suite de 3 pruebas de rendimiento y profiling continuo tanto a nivel de unidad c
   | `runner`  | 10 %          | n/a      | 4 / 27               | 2 / 13        |
   | **Total** | **64 %**      | **61 %** | **556 / 858 (65 %)** | **106 / 131** |
 
-  En la clase `Board`, todo el código está cubierto al 100% salvo el cálculo del camino más largo (`findLongestRoad` y sus tres métodos auxiliares), que no se puede alcanzar por los Issues #9 y #10. Las clases auxiliares `City`, `Settlement`, `Road`, `Deck`, `DevCard`, `Tile`, `Location`, `VertexLocation` y `EdgeLocation` están cubiertas al **100 %**. En `game`, `Player` está cubierto al **100 %**. `runner.GameRunner` es el lanzador de la interfaz gráfica y no es objeto de pruebas unitarias.
+  En la clase `Board`, todo el código está cubierto al 100% salvo el cálculo del camino más largo (`findLongestRoad` y sus tres métodos auxiliares), que no se puede alcanzar por las issues [#17](https://github.com/leafar005/catan_VVS/issues/17) y [#18](https://github.com/leafar005/catan_VVS/issues/18) de GitHub (Issues #9 y #10 de la sección 3). Las clases auxiliares `City`, `Settlement`, `Road`, `Deck`, `DevCard`, `Tile`, `Location`, `VertexLocation` y `EdgeLocation` están cubiertas al **100 %**. En `game`, `Player` está cubierto al **100 %**. `runner.GameRunner` es el lanzador de la interfaz gráfica y no es objeto de pruebas unitarias.
 
 - **PIT (PiTest - Pruebas de Mutación)**:
   - Suite de 361 tests en verde ejecutada con `mvn test-compile pitest:mutationCoverage`.
@@ -134,6 +134,8 @@ Suite de 3 pruebas de rendimiento y profiling continuo tanto a nivel de unidad c
 ## 3. Errores y Problemas Detectados (Issues)
 
 Aquí documentaremos cualquier _bug_, defecto o problema de diseño detectado mediante las herramientas, sin obligación de solucionarlo en el código fuente.
+
+La numeración de esta sección es interna del informe y no coincide con la de GitHub. Cuando la discrepancia tiene issue abierta en el repositorio, se indica su número en la línea **Issue en GitHub**.
 
 ### 🐛 Issue #1: Violación de la arquitectura de capas en `GameRunner`
 
@@ -177,6 +179,7 @@ Aquí documentaremos cualquier _bug_, defecto o problema de diseño detectado me
 
 ### 🧩 Issue #6: Defecto de polimorfismo en `Board.placeCity` vs `Game.placeCity`
 
+- **Issue en GitHub:** [#11](https://github.com/leafar005/catan_VVS/issues/11). También lo detecta la prueba unitaria `BoardTest$PlaceCityTests.city_structureBecomesCityInstance` (commit `0f31166`).
 - **Herramienta que lo detectó:** Tests de Integración (`PlayerBoardIntegrationTest`)
 - **Clase afectada:** `board.Board` (línea 381)
 - **Descripción del problema:** En `Board.placeCity(VertexLocation, Player)`, el método se limita a cambiar el tipo interno mediante `structures[x][y][ori].setType(1)` sobre la instancia existente de `Settlement`, en lugar de reemplazar la estructura en la matriz por una instancia de `City`. Dado que `distributeResources` invoca polimórficamente `giveResources`, se ejecuta el método de `Settlement` (que sólo otorga 1 recurso) en lugar del de `City` (que otorga 2). En contraste, `Game.placeCity` sí instancia correctamente un objeto `new City(...)` y lo coloca en el tablero con `board.setStructure`.
@@ -197,42 +200,49 @@ Aquí documentaremos cualquier _bug_, defecto o problema de diseño detectado me
 
 ### 🛣️ Issue #9: `Board.findLongestRoad` lanza `IndexOutOfBoundsException` con cualquier carretera
 
+- **Issue en GitHub:** [#17](https://github.com/leafar005/catan_VVS/issues/17)
 - **Herramienta que lo detectó:** Tests unitarios (`BoardTest.LongestRoadTests`)
 - **Clase afectada:** `board.Board.findLongestRoad` (líneas 503 y 506)
 - **Descripción del problema:** Los dos bucles internos usan `i <= connectedRoads.size()` y `k <= adjacentRoads.size()` en lugar de `<`. En la última iteración se llama a `get(size())`, que siempre está fuera de rango. Con una sola carretera de orientación 0 el método falla con `IndexOutOfBoundsException: Index 0 out of bounds for length 0`. El cálculo del camino más largo no puede funcionar nunca.
 
 ### 🧭 Issue #10: `Board.findAdjacentRoads` ignora la orientación de la carretera
 
+- **Issue en GitHub:** [#18](https://github.com/leafar005/catan_VVS/issues/18)
 - **Herramienta que lo detectó:** Tests unitarios (`BoardTest.LongestRoadTests`)
 - **Clase afectada:** `board.Board.findAdjacentRoads` (línea 570)
 - **Descripción del problema:** El método obtiene la carretera con `roads[x][y][0]`, con la orientación fija a 0, en lugar de usar `loc.getOrientation()`. Si el jugador solo tiene carreteras de orientación 1 o 2, la carretera obtenida no tiene dueño y `p.equals(...)` lanza `NullPointerException`.
 
 ### 0️⃣ Issue #11: `Board.findLongestRoad` devuelve 1 para un jugador sin carreteras
 
+- **Issue en GitHub:** [#19](https://github.com/leafar005/catan_VVS/issues/19)
 - **Herramienta que lo detectó:** Tests unitarios (`BoardTest.longest_noRoads_isZero`, valor frontera)
 - **Clase afectada:** `board.Board.findLongestRoad` (línea 497)
 - **Descripción del problema:** `maxCount` se inicializa a 1 y, si la lista de carreteras está vacía, no se modifica. Un jugador sin carreteras tiene un camino más largo de longitud 1 en lugar de 0.
 
 ### 🌊 Issue #12: `Board.distributeResources(0)` lanza `NullPointerException`
 
+- **Issue en GitHub:** [#20](https://github.com/leafar005/catan_VVS/issues/20)
 - **Herramienta que lo detectó:** Tests unitarios (`BoardTest.distribute_roll0_doesNotThrow`, valor frontera)
 - **Clase afectada:** `board.Board.distributeResources` (línea 150)
 - **Descripción del problema:** Las casillas de mar se crean con número 0 y tipo `null`. Con una tirada de 0, `getTilesWithNumber` las devuelve y `t.getType().equals("DESERT")` lanza `NullPointerException`. El método no valida que la tirada esté en el rango 2–12. Además, la comprobación del desierto solo se alcanza con tiradas no válidas, porque el desierto siempre tiene número 0.
 
 ### 🏝️ Issue #13: `Board.placeStructureNoRoad` permite construir en el mar
 
+- **Issue en GitHub:** [#21](https://github.com/leafar005/catan_VVS/issues/21)
 - **Herramienta que lo detectó:** Tests unitarios (`BoardTest.noRoad_seaVertex_returnsFalse`, partición inválida)
 - **Clase afectada:** `board.Board.placeStructureNoRoad` (línea 224)
 - **Descripción del problema:** El método solo comprueba la ocupación y la regla de distancia, no que el vértice toque alguna casilla de tierra. `placeStructureNoRoad(new VertexLocation(0, 4, 0), p)` devuelve `true` aunque `getAdjacentTilesStructure` de ese vértice esté vacío.
 
 ### 🦹 Issue #14: `Board.moveRobber` permite mover el ladrón al mar
 
+- **Issue en GitHub:** [#22](https://github.com/leafar005/catan_VVS/issues/22)
 - **Herramienta que lo detectó:** Tests unitarios (`BoardTest.moveRobber_seaTile_returnsFalse`, partición inválida)
 - **Clase afectada:** `board.Board.moveRobber` (línea 409)
 - **Descripción del problema:** Solo se comprueba que la casilla destino sea distinta de la actual. `moveRobber(new Location(0, 0))` devuelve `true` y coloca el ladrón en una casilla de mar, donde no bloquea ninguna producción.
 
 ### 🚧 Issue #15: `Board.placeRoad` permite continuar una carretera a través de un poblado rival
 
+- **Issue en GitHub:** [#23](https://github.com/leafar005/catan_VVS/issues/23)
 - **Herramienta que lo detectó:** Tests unitarios (`BoardTest.road_cannotPassThroughRivalSettlement`)
 - **Clase afectada:** `board.Board.placeRoad` (línea 317)
 - **Descripción del problema:** Según el reglamento de Catan, una carretera no puede prolongarse a través de un vértice ocupado por un poblado o ciudad de otro jugador. `placeRoad` acepta la conexión con cualquier carretera propia adyacente sin comprobar quién ocupa el vértice compartido. Por ejemplo, con una carretera de Alice en `(2,3,1)` y un poblado de Bob en `(3,4,1)`, Alice puede construir en `(3,3,0)`.
@@ -241,6 +251,6 @@ Aquí documentaremos cualquier _bug_, defecto o problema de diseño detectado me
 
 Con `BoardTest`, `board.Board` alcanza el **100 % de líneas y el 96 % de ramas en todos sus métodos salvo el cálculo del camino más largo**. Lo que queda sin cubrir es:
 
-- **`findLongestRoad`, `findAdjacentRoads`, `findAdjacentRoadsDFS` y `roadConnectsToOther` (unas 160 líneas):** no se pueden cubrir porque `findLongestRoad` lanza una excepción en la primera iteración con cualquier carretera (Issues #9 y #10). El algoritmo de búsqueda en profundidad es inalcanzable mientras no se corrijan esos defectos. Los tests que describen el comportamiento esperado ya están escritos y desactivados.
+- **`findLongestRoad`, `findAdjacentRoads`, `findAdjacentRoadsDFS` y `roadConnectsToOther` (unas 160 líneas):** no se pueden cubrir porque `findLongestRoad` lanza una excepción en la primera iteración con cualquier carretera (issues [#17](https://github.com/leafar005/catan_VVS/issues/17) y [#18](https://github.com/leafar005/catan_VVS/issues/18) de GitHub; Issues #9 y #10 de la sección 3). El algoritmo de búsqueda en profundidad es inalcanzable mientras no se corrijan esos defectos. Los tests que describen el comportamiento esperado ya están escritos y desactivados.
 - **Constructor, `if (numberTile == 18) break;`:** la rama solo se ejecuta si el desierto cae en la última posición de la espiral (la casilla central), lo que ocurre de forma aleatoria con probabilidad 1/19. El constructor no permite inyectar el orden de las casillas, así que no se puede forzar de forma determinista.
 - **`checkPort` (10 ramas de condiciones compuestas `&&`):** corresponden en su mayoría a combinaciones con las coordenadas de un puerto y la otra orientación cuyo vértice queda fuera de la matriz, por ejemplo `(5,6,0)`. `placeStructure*` lanza `ArrayIndexOutOfBoundsException` antes de llegar a `checkPort`, y `checkPort` es privado.

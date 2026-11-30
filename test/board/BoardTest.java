@@ -45,8 +45,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * - Vértice (x,y,1) es adyacente a (x,y-1,0) (x-1,y-1,0) (x-1,y-2,0).
  *
  * Los tests marcados con @Disabled describen el comportamiento correcto de un
- * defecto documentado
- * en INFORME.md; se desactivan para mantener la suite en verde (necesario para
+ * defecto. El número que aparece en el motivo del @Disabled es el de su issue
+ * en GitHub (leafar005/catan_VVS), y el defecto está documentado también en
+ * INFORME.md. Se desactivan para mantener la suite en verde (necesario para
  * PITest).
  */
 class BoardTest {
@@ -546,7 +547,7 @@ class BoardTest {
         }
 
         @Test
-        @Disabled("Issue #13: placeStructureNoRoad permite construir en un vértice rodeado solo de mar")
+        @Disabled("Issue #21: placeStructureNoRoad permite construir en un vértice rodeado solo de mar")
         @DisplayName("Un vértice sin casillas de tierra adyacentes no admite poblado")
         void noRoad_seaVertex_returnsFalse() {
             assertFalse(board.placeStructureNoRoad(v(0, 4, 0), alice));
@@ -1049,7 +1050,7 @@ class BoardTest {
         }
 
         @Test
-        @Disabled("Issue #15: placeRoad permite continuar una carretera a través de un poblado rival")
+        @Disabled("Issue #23: placeRoad permite continuar una carretera a través de un poblado rival")
         @DisplayName("No se puede continuar una carretera a través de un poblado rival")
         void road_cannotPassThroughRivalSettlement() {
             own(board, e(2, 3, 1), alice); // llega al vértice (3,4,1)
@@ -1110,7 +1111,7 @@ class BoardTest {
         }
 
         @Test
-        @Disabled("Issue #6: placeCity solo cambia el tipo; la estructura sigue siendo Settlement")
+        @Disabled("Issue #11: placeCity solo cambia el tipo; la estructura sigue siendo Settlement")
         @DisplayName("Tras mejorar, la estructura es una instancia de City")
         void city_structureBecomesCityInstance() {
             own(board, TOP, alice);
@@ -1289,7 +1290,7 @@ class BoardTest {
         }
 
         @Test
-        @Disabled("Issue #12: distributeResources(0) lanza NullPointerException por las casillas de mar")
+        @Disabled("Issue #20: distributeResources(0) lanza NullPointerException por las casillas de mar")
         @DisplayName("Tirada 0 (inválida) no lanza excepción")
         void distribute_roll0_doesNotThrow() {
             assertDoesNotThrow(() -> new Board().distributeResources(0));
@@ -1365,7 +1366,7 @@ class BoardTest {
         }
 
         @Test
-        @Disabled("Issue #14: moveRobber acepta casillas de mar")
+        @Disabled("Issue #22: moveRobber acepta casillas de mar")
         @DisplayName("No se puede mover el ladrón al mar")
         void moveRobber_seaTile_returnsFalse() {
             assertFalse(board.moveRobber(new Location(0, 0)));
@@ -1473,14 +1474,14 @@ class BoardTest {
     class LongestRoadTests {
 
         @Test
-        @Disabled("Issue #11: findLongestRoad devuelve 1 para un jugador sin carreteras")
+        @Disabled("Issue #19: findLongestRoad devuelve 1 para un jugador sin carreteras")
         @DisplayName("Jugador sin carreteras: longitud 0")
         void longest_noRoads_isZero() {
             assertEquals(0, board.findLongestRoad(alice));
         }
 
         @Test
-        @Disabled("Issue #9: los bucles usan <= size() y lanzan IndexOutOfBoundsException")
+        @Disabled("Issue #17: los bucles usan <= size() y lanzan IndexOutOfBoundsException")
         @DisplayName("Una carretera (orientación 0): longitud 1")
         void longest_singleRoadOrientation0_isOne() {
             own(board, e(3, 3, 0), alice);
@@ -1488,7 +1489,7 @@ class BoardTest {
         }
 
         @Test
-        @Disabled("Issue #10: findAdjacentRoads usa siempre la orientación 0 y lanza NullPointerException")
+        @Disabled("Issue #18: findAdjacentRoads usa siempre la orientación 0 y lanza NullPointerException")
         @DisplayName("Una carretera (orientación 1): longitud 1")
         void longest_singleRoadOrientation1_isOne() {
             own(board, e(3, 3, 1), alice);
@@ -1496,7 +1497,7 @@ class BoardTest {
         }
 
         @Test
-        @Disabled("Issues #9 y #10: findLongestRoad lanza excepción con cualquier carretera")
+        @Disabled("Issues #17 y #18: findLongestRoad lanza excepción con cualquier carretera")
         @DisplayName("Tres carreteras en línea: longitud 3")
         void longest_chainOfThree_isThree() {
             own(board, e(3, 3, 1), alice); // (3,3,0) -> (4,4,1)

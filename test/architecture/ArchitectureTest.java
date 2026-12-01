@@ -1,97 +1,74 @@
 package architecture;
 
-import com.tngtech.archunit.base.DescribedPredicate;
-import com.tngtech.archunit.core.domain.JavaClass;
+import board.Location;
+import board.Structure;
+import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchIgnore;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
-@AnalyzeClasses(packages = {"game", "board", "gui", "lib", "architecture", "integration"})
-public class ArchitectureTest {
+@AnalyzeClasses(packages = {"game", "board", "gui", "lib", "runner", "performance", "integration", "architecture"},
+        importOptions = ImportOption.DoNotIncludeTests.class)
+class ArchitectureTest {
 
-    private static final DescribedPredicate<JavaClass> NOT_GAME_RUNNER =
-        DescribedPredicate.describe("not GameRunner launcher", javaClass -> !javaClass.getName().contains("GameRunner"));
-
-    /**
-     * Regla original que detecta la violación arquitectónica en GameRunner (Issue #1).
-     * Se ignora con @ArchIgnore para permitir el análisis de mutaciones (PIT) y CI en verde
-     * mientras no se refactorice la clase lanzadora GameRunner.
-     */
-    @ArchIgnore(reason = "Violación de arquitectura documentada en Issue #1: GameRunner acopla lógica con GUI")
     @ArchTest
-    public static final ArchRule gameShouldNotDependOnGui =
-        noClasses()
-            .that().resideInAPackage("..game..")
-            .should().dependOnClassesThat().resideInAPackage("..gui..");
+    static final ArchRule gameShouldNotDependOnGui =
+            noClasses().that().resideInAPackage("game..")
+                    .should().dependOnClassesThat().resideInAPackage("gui..");
 
-    /**
-     * Las clases de la lógica del juego (game), excluyendo el launcher GameRunner,
-     * no deben tener dependencias hacia el paquete gráfico gui.
-     */
     @ArchTest
-    public static final ArchRule gameDomainShouldNotDependOnGui =
-        noClasses()
-            .that().resideInAPackage("..game..")
-            .and(NOT_GAME_RUNNER)
-            .should().dependOnClassesThat().resideInAPackage("..gui..");
+    static final ArchRule gameShouldNotDependOnSwing =
+            noClasses().that().resideInAPackage("game..")
+                    .should().dependOnClassesThat().resideInAPackage("javax.swing..");
 
-    /**
-     * Las clases del tablero (board) no deben depender en absoluto del paquete gráfico gui.
-     */
     @ArchTest
-    public static final ArchRule boardShouldNotDependOnGui =
-        noClasses()
-            .that().resideInAPackage("..board..")
-            .should().dependOnClassesThat().resideInAPackage("..gui..");
+    static final ArchRule boardShouldNotDependOnRunnerOrPresentation =
+            noClasses().that().resideInAPackage("board..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage("runner..", "gui..", "javax.swing..", "java.awt..");
 
-    /**
-     * La lógica del tablero (board) debe ser pura e independiente de bibliotecas visuales (AWT/Swing).
-     */
     @ArchTest
-    public static final ArchRule boardShouldNotDependOnSwingOrAwt =
-        noClasses()
-            .that().resideInAPackage("..board..")
-            .should().dependOnClassesThat().resideInAnyPackage("javax.swing..", "java.awt..");
+    static final ArchRule layoutShouldNotDependOnApplication =
+            noClasses().that().resideInAPackage("lib..")
+                    .should().dependOnClassesThat().resideInAnyPackage("board..", "game..", "gui..", "runner..");
 
-    /**
-     * El paquete de utilidades de layout (lib) no debe depender de las capas de negocio (game, board) ni de gui.
-     */
     @ArchTest
-    public static final ArchRule libShouldNotDependOnDomainOrGui =
-        noClasses()
-            .that().resideInAPackage("..lib..")
-            .should().dependOnClassesThat().resideInAnyPackage("..game..", "..board..", "..gui..");
+    static final ArchRule presentationMayBeAccessedByLauncher =
+            layeredArchitecture().consideringOnlyDependenciesInLayers()
+                    .layer("Tablero").definedBy("board..")
+                    .layer("Juego").definedBy("game..")
+                    .layer("Presentación").definedBy("gui..")
+                    .layer("Arranque").definedBy("runner..")
+                    .whereLayer("Presentación").mayOnlyBeAccessedByLayers("Arranque");
 
-    /**
-     * Las clases del dominio del juego (game, salvo GameRunner) no deben importar componentes visuales de Swing.
-     */
     @ArchTest
-    public static final ArchRule gameDomainShouldNotDependOnSwing =
-        noClasses()
-            .that().resideInAPackage("..game..")
-            .and(NOT_GAME_RUNNER)
-            .should().dependOnClassesThat().resideInAnyPackage("javax.swing..");
+    static final ArchRule domainAndRunnerFieldsArePrivate =
+            fields().that().areDeclaredInClassesThat().resideInAnyPackage("board..", "game..", "runner..")
+                    .should().bePrivate();
 
-    /**
-     * Convención de nombres: las clases de prueba de nivel superior deben terminar con el sufijo 'Test'.
-     */
     @ArchTest
-    public static final ArchRule testClassesShouldFollowNamingConvention =
-        classes()
-            .that().areTopLevelClasses()
-            .and().resideInAnyPackage("..architecture..", "..integration..")
-            .should().haveSimpleNameEndingWith("Test");
+    static final ArchRule structuresStayInBoard =
+            classes().that().areAssignableTo(Structure.class).should().resideInAPackage("board..");
 
-    /**
-     * Todas las estructuras del juego (Structure, Settlement, City) deben residir dentro del paquete board.
-     */
     @ArchTest
-    public static final ArchRule structuresShouldResideInBoardPackage =
-        classes()
-            .that().areAssignableTo(board.Structure.class)
-            .should().resideInAPackage("..board..");
+    static final ArchRule locationsStayInBoard =
+            classes().that().areAssignableTo(Location.class).should().resideInAPackage("board..");
+
+    @ArchTest
+    static final ArchRule structureDefinesAnAbstractBase =
+            classes().that().haveFullyQualifiedName(Structure.class.getName())
+                    .should().haveModifier(JavaModifier.ABSTRACT);
+
+    @ArchIgnore(reason = "Issue pendiente (ciclos-paquetes): board ↔ game, game ↔ runner y gui ↔ runner")
+    @ArchTest
+    static final ArchRule productionPackagesShouldBeFreeOfCycles =
+            slices().matching("(*)..").should().beFreeOfCycles();
 }

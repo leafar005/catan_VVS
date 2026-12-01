@@ -2,15 +2,19 @@ package integration;
 
 import board.*;
 import game.*;
-import runner.GameRunner;
+import support.GameRunnerFixture;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.awt.Color;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -30,30 +34,25 @@ public class PlayerBoardIntegrationTest {
     private Player player2;
     private Player player3;
 
+    private GameRunnerFixture runner;
+
     @BeforeEach
-    public void setUp() throws Exception {
+    void setUp() {
         board = new Board();
         player1 = new Player("Rafa", Color.RED);
         player2 = new Player("Pedro", Color.BLUE);
         player3 = new Player("Santi", Color.GREEN);
 
-        // Inicialización de la lista interna estática de GameRunner necesaria por acoplamiento en Game.<init>
-        Field grPlayersField = GameRunner.class.getDeclaredField("players");
-        grPlayersField.setAccessible(true);
-        @SuppressWarnings("unchecked")
-        ArrayList<Player> grPlayers = (ArrayList<Player>) grPlayersField.get(null);
-        grPlayers.clear();
-        grPlayers.add(player1);
-        grPlayers.add(player2);
-        grPlayers.add(player3);
+        runner = new GameRunnerFixture(createThreePlayers());
+    }
+
+    @AfterEach
+    void restoreRunner() {
+        runner.close();
     }
 
     private ArrayList<Player> createThreePlayers() {
-        ArrayList<Player> players = new ArrayList<>();
-        players.add(player1);
-        players.add(player2);
-        players.add(player3);
-        return players;
+        return new ArrayList<>(List.of(player1, player2, player3));
     }
 
     private Tile findResourceTileWithRoll() {
@@ -65,7 +64,7 @@ public class PlayerBoardIntegrationTest {
         for (int r = 1; r < 6; r++) {
             for (int c = 1; c < 6; c++) {
                 Tile t = tiles[c][r];
-                if (t != null && !t.getType().equals("DESERT") && t.getNumber() > 0) {
+                if (t != null && t.getType() != null && !t.getType().equals("DESERT") && t.getNumber() > 0) {
                     return t;
                 }
             }
@@ -500,7 +499,7 @@ public class PlayerBoardIntegrationTest {
         @Test
         @DisplayName("El juego finaliza cuando un jugador alcanza 10 puntos de victoria")
         void gameOver_playerReachesTenPoints_gameIsOver() {
-            // Se asigna al jugador en índice 1 de la lista barajada por el Issue #8 de winningPlayer
+            // El reproductor de la issue #13 comprueba el ganador en el índice 0.
             Player winner = players.get(1);
             winner.setVictoryPoints(10);
             assertTrue(game.over());
@@ -513,5 +512,39 @@ public class PlayerBoardIntegrationTest {
             winner.setVictoryPoints(10);
             assertEquals(winner, game.winningPlayer());
         }
+        @ParameterizedTest
+        @CsvSource({"9, 2", "10, 10"})
+        void gameOver_ninePointsOrTieDoNotEndGame(int leader, int rival) {
+            players.get(1).setVictoryPoints(leader);
+            players.get(2).setVictoryPoints(rival);
+            assertFalse(game.over());
+        }
+
+        @Test
+        @Disabled("Issue #13: winningPlayer pierde al ganador único en la primera posición")
+        void winningPlayer_findsWinnerAtFirstIndexAfterShuffle() {
+            Player winner = players.get(0);
+            winner.setVictoryPoints(10);
+
+            assertSame(winner, game.winningPlayer());
+        }
+    }
+
+    @Test
+    @Disabled("Issue #12: Game necesita que GameRunner.players ya esté inicializado")
+    void constructor_runsWithoutInitializingRunner() {
+        try (GameRunnerFixture ignored = new GameRunnerFixture(new ArrayList<>())) {
+            assertDoesNotThrow(() -> new Game(createThreePlayers()));
+        }
+    }
+
+    @Test
+    void takeCard_emptyVictimPreservesRecipientsResources() {
+        Game game = new Game(createThreePlayers());
+        player1.setNumberResourcesType("ORE", 2);
+
+        game.takeCard(player1, player2);
+
+        assertEquals(2, player1.getTotalResources());
     }
 }

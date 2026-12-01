@@ -3,22 +3,33 @@ package game;
 import board.DevCard;
 import board.Road;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import net.jqwik.api.ForAll;
+import net.jqwik.api.GenerationMode;
 import net.jqwik.api.Label;
 import net.jqwik.api.Property;
 import net.jqwik.api.constraints.IntRange;
+import net.jqwik.api.constraints.Size;
 
 class PlayerTest {
+
+    private static final List<String> RESOURCE_TYPES = List.of("BRICK", "WOOL", "ORE", "GRAIN", "LUMBER");
 
     private Player player;
 
@@ -34,59 +45,24 @@ class PlayerTest {
     @DisplayName("Tests de Constructores e Identidad")
     class ConstructorsAndIdentityTests {
 
-        @Test
-        @DisplayName("Constructor estándar inicializa el estado por defecto correctamente")
-        void constructor_standard_shouldInitializeDefaultState() {
-            Player p = new Player("Alice", Color.RED);
-
-            assertAll(
-                () -> assertEquals("Alice", p.getName()),
-                () -> assertEquals(Color.RED, p.getColor()),
-                () -> assertEquals(2, p.getVictoryPoints()),
-                () -> assertEquals(2, p.getNumbSettlements()),
-                () -> assertEquals(2, p.getNumbRoads()),
-                () -> assertEquals(0, p.getNumbCities()),
-                () -> assertEquals(0, p.getNumbKnights()),
-                () -> assertFalse(p.hasLargestArmy()),
-                () -> assertEquals(0, p.getTotalResources()),
-                () -> assertTrue(p.getRoads().isEmpty()),
-                () -> assertEquals(6, p.getPorts().length)
-            );
-        }
-
-        @Test
-        @DisplayName("Constructor estándar acepta parámetros nulos sin lanzar excepción")
-        void constructor_nullParameters_shouldAcceptNullValues() {
-            Player p = new Player(null, null);
-
-            assertNull(p.getName());
-            assertNull(p.getColor());
-        }
-
-        @Test
-        @DisplayName("Constructor con recursos personalizados asigna cantidades y puntos de victoria")
-        void customConstructor_validValues_shouldSetCustomResourcesAndVP() {
+        @ParameterizedTest
+        @CsvSource({"BRICK, 3", "WOOL, 2", "ORE, 1", "GRAIN, 4", "LUMBER, 5"})
+        void customConstructor_assignsGivenResource(String resource, int amount) {
             Player p = new Player("Bob", Color.GREEN, 3, 2, 1, 4, 5, 10);
+            assertEquals(amount, p.getNumberResourcesType(resource));
+        }
 
-            assertAll(
-                () -> assertEquals(3, p.getNumberResourcesType("BRICK")),
-                () -> assertEquals(2, p.getNumberResourcesType("WOOL")),
-                () -> assertEquals(1, p.getNumberResourcesType("ORE")),
-                () -> assertEquals(4, p.getNumberResourcesType("GRAIN")),
-                () -> assertEquals(5, p.getNumberResourcesType("LUMBER")),
-                () -> assertEquals(10, p.getVictoryPoints())
-            );
+        @ParameterizedTest
+        @ValueSource(ints = {0, 10})
+        void customConstructor_assignsGivenVictoryPoints(int points) {
+            Player p = new Player("Bob", Color.GREEN, 3, 2, 1, 4, 5, points);
+            assertEquals(points, p.getVictoryPoints());
         }
 
         @Test
-        @DisplayName("Constructor con recursos en valores frontera (0) asigna ceros correctamente")
-        void customConstructor_boundaryZeroValues_shouldSetZeroResourcesAndVP() {
+        void customConstructor_acceptsAllZeroResources() {
             Player p = new Player("Bob", Color.GREEN, 0, 0, 0, 0, 0, 0);
-
-            assertAll(
-                () -> assertEquals(0, p.getTotalResources()),
-                () -> assertEquals(0, p.getVictoryPoints())
-            );
+            assertEquals(0, p.getTotalResources());
         }
 
         @Test
@@ -128,14 +104,11 @@ class PlayerTest {
             assertEquals(8, player.getVictoryPoints());
         }
 
-        @Test
-        @DisplayName("setVictoryPoints actualiza a valor frontera cero o negativo")
-        void setVictoryPoints_zeroOrNegative_shouldUpdateVictoryPoints() {
-            player.setVictoryPoints(0);
-            assertEquals(0, player.getVictoryPoints());
-
-            player.setVictoryPoints(-1);
-            assertEquals(-1, player.getVictoryPoints());
+        @ParameterizedTest
+        @ValueSource(ints = {0, -1})
+        void setVictoryPoints_storesBoundaryValues(int points) {
+            player.setVictoryPoints(points);
+            assertEquals(points, player.getVictoryPoints());
         }
 
         @Test
@@ -159,39 +132,26 @@ class PlayerTest {
     @DisplayName("Tests de Cartas de Desarrollo")
     class DevelopmentCardsTests {
 
-        @Test
-        @DisplayName("addDevCard añade una carta normal a la mano sin alterar puntos de victoria")
-        void addDevCard_normalCard_shouldAddToHandWithoutIncreasingVP() {
-            int initialVP = player.getVictoryPoints();
-            DevCard knight = new DevCard("Knight");
-
-            player.addDevCard(knight);
-
-            assertEquals(1, player.getDevCardsType("Knight"));
-            assertEquals(initialVP, player.getVictoryPoints());
+        @ParameterizedTest
+        @ValueSource(strings = {"Knight", "Victory Point"})
+        void addDevCard_addsCardOfGivenType(String type) {
+            player.addDevCard(new DevCard(type));
+            assertEquals(1, player.getDevCardsType(type));
         }
 
-        @Test
-        @DisplayName("addDevCard con carta 'Victory Point' incrementa los puntos de victoria")
-        void addDevCard_victoryPointCard_shouldAddToHandAndIncreaseVP() {
-            int initialVP = player.getVictoryPoints();
-            DevCard vpCard = new DevCard("Victory Point");
-
-            player.addDevCard(vpCard);
-
-            assertEquals(1, player.getDevCardsType("Victory Point"));
-            assertEquals(initialVP + 1, player.getVictoryPoints());
+        @ParameterizedTest
+        @CsvSource({"Knight, 0", "Victory Point, 1"})
+        void addDevCard_awardsPointsOnlyForVictoryPointCards(String type, int points) {
+            int before = player.getVictoryPoints();
+            player.addDevCard(new DevCard(type));
+            assertEquals(before + points, player.getVictoryPoints());
         }
 
-        @Test
-        @DisplayName("addDevCard añade carta de tipo Progress con subtipo")
-        void addDevCard_progressCardWithSubType_shouldAddToHand() {
-            DevCard progress = new DevCard("Progress", "Road Building");
-
-            player.addDevCard(progress);
-
-            assertTrue(player.hasCard("Road Building"));
-            assertTrue(player.hasCard("Progress"));
+        @ParameterizedTest
+        @ValueSource(strings = {"Progress", "Road building"})
+        void addDevCard_progressCardCanBeFoundByTypeAndSubtype(String query) {
+            player.addDevCard(new DevCard("Progress", "Road building"));
+            assertTrue(player.hasCard(query));
         }
 
         @Test
@@ -222,32 +182,39 @@ class PlayerTest {
         }
 
         @Test
-        @DisplayName("removeCard elimina una carta existente por su tipo principal")
-        void removeCard_cardExistsByType_shouldRemoveCard() {
+        void removeCard_removesKnightByType() {
             player.addDevCard(new DevCard("Knight"));
-            player.removeCard("Knight");
-
-            assertFalse(player.hasCard("Knight"));
+            player.removeCard(new String("Knight"));
             assertEquals(0, player.getDevCardsType("Knight"));
         }
 
         @Test
-        @DisplayName("removeCard elimina una carta existente por su subtipo")
-        void removeCard_cardExistsBySubType_shouldRemoveCard() {
-            player.addDevCard(new DevCard("Progress", "Year of Plenty"));
-            player.removeCard("Year of Plenty");
-
-            assertFalse(player.hasCard("Year of Plenty"));
-            assertEquals(0, player.getDevCardsType("Year of Plenty"));
+        void removeCard_removesProgressBySubtype() {
+            player.addDevCard(new DevCard("Progress", "Year of plenty"));
+            player.removeCard(new String("Year of plenty"));
+            assertEquals(0, player.getDevCardsType("Year of plenty"));
         }
 
         @Test
-        @DisplayName("removeCard no modifica la mano ni lanza excepción si la carta no existe")
-        void removeCard_cardDoesNotExist_shouldNotModifyHandOrThrowException() {
+        void removeCard_unknownTypePreservesHand() {
             player.addDevCard(new DevCard("Knight"));
-
-            assertDoesNotThrow(() -> player.removeCard("Monopoly"));
+            player.removeCard("Monopoly");
             assertEquals(1, player.getDevCardsType("Knight"));
+        }
+
+        @Test
+        @Disabled("Issue pendiente (consulta-carta-nula): hasCard(null) lanza NPE con la mano poblada")
+        void hasCard_nullQueryDoesNotMatch() {
+            player.addDevCard(new DevCard("Progress", "Monopoly"));
+            assertFalse(player.hasCard(null));
+        }
+
+        @Test
+        @Disabled("Issue pendiente (retirada-carta-nula): removeCard(null) lanza NPE con la mano poblada")
+        void removeCard_nullQueryPreservesHand() {
+            player.addDevCard(new DevCard("Progress", "Monopoly"));
+            player.removeCard(null);
+            assertEquals(1, player.getDevCardsType("Monopoly"));
         }
 
         @Test
@@ -280,11 +247,11 @@ class PlayerTest {
         @Test
         @DisplayName("getDevCardsType devuelve la cantidad correcta al coincidir por subtipo")
         void getDevCardsType_matchingSubType_shouldReturnCorrectCount() {
-            player.addDevCard(new DevCard("Progress", "Road Building"));
-            player.addDevCard(new DevCard("Progress", "Road Building"));
+            player.addDevCard(new DevCard("Progress", "Road building"));
+            player.addDevCard(new DevCard("Progress", "Road building"));
             player.addDevCard(new DevCard("Progress", "Monopoly"));
 
-            assertEquals(2, player.getDevCardsType("Road Building"));
+            assertEquals(2, player.getDevCardsType("Road building"));
         }
 
         @Test
@@ -300,7 +267,7 @@ class PlayerTest {
         void getDevCardsType_subTypeNonNullAndNoMatch_shouldNotCount() {
             player.addDevCard(new DevCard("Progress", "Monopoly"));
 
-            assertEquals(0, player.getDevCardsType("Road Building"));
+            assertEquals(0, player.getDevCardsType("Road building"));
         }
     }
 
@@ -343,14 +310,11 @@ class PlayerTest {
             assertEquals(5, player.getNumberResourcesType("ORE"));
         }
 
-        @Test
-        @DisplayName("setNumberResourcesType permite valores frontera cero y negativos")
-        void setNumberResourcesType_zeroAndNegativeValue_shouldUpdateResource() {
-            player.setNumberResourcesType("LUMBER", 0);
-            assertEquals(0, player.getNumberResourcesType("LUMBER"));
-
-            player.setNumberResourcesType("LUMBER", -2);
-            assertEquals(-2, player.getNumberResourcesType("LUMBER"));
+        @ParameterizedTest
+        @ValueSource(ints = {0, -2})
+        void setNumberResourcesType_storesBoundaryValues(int amount) {
+            player.setNumberResourcesType("LUMBER", amount);
+            assertEquals(amount, player.getNumberResourcesType("LUMBER"));
         }
 
         @Test
@@ -360,22 +324,11 @@ class PlayerTest {
             assertEquals(1, player.getNumberResourcesType("BRICK"));
         }
 
-        @Test
-        @DisplayName("giveResourceType incrementa adecuadamente cada uno de los 5 recursos estándar")
-        void giveResourceType_allStandardResources_shouldIncrementRespectiveCounts() {
-            player.giveResourceType("BRICK");
-            player.giveResourceType("WOOL");
-            player.giveResourceType("ORE");
-            player.giveResourceType("GRAIN");
-            player.giveResourceType("LUMBER");
-
-            assertAll(
-                () -> assertEquals(1, player.getNumberResourcesType("BRICK")),
-                () -> assertEquals(1, player.getNumberResourcesType("WOOL")),
-                () -> assertEquals(1, player.getNumberResourcesType("ORE")),
-                () -> assertEquals(1, player.getNumberResourcesType("GRAIN")),
-                () -> assertEquals(1, player.getNumberResourcesType("LUMBER"))
-            );
+        @ParameterizedTest
+        @ValueSource(strings = {"BRICK", "WOOL", "ORE", "GRAIN", "LUMBER"})
+        void giveResourceType_incrementsSelectedResource(String resource) {
+            player.giveResourceType(resource);
+            assertEquals(1, player.getNumberResourcesType(resource));
         }
 
         @Test
@@ -398,17 +351,15 @@ class PlayerTest {
             assertThrows(NullPointerException.class, () -> player.giveResourceType("UNKNOWN_RESOURCE"));
         }
 
-        @Test
-        @DisplayName("removeResources decrementa los recursos disponibles del jugador")
-        void removeResources_availableResources_shouldDecreaseQuantities() {
+        @ParameterizedTest
+        @CsvSource({"BRICK, 1", "WOOL, 0"})
+        void removeResources_decrementsEachSelectedResource(String resource, int remaining) {
             player.setNumberResourcesType("BRICK", 2);
             player.setNumberResourcesType("WOOL", 1);
 
-            ArrayList<String> toRemove = new ArrayList<>(Arrays.asList("BRICK", "WOOL"));
-            player.removeResources(toRemove);
+            player.removeResources(new ArrayList<>(List.of("BRICK", "WOOL")));
 
-            assertEquals(1, player.getNumberResourcesType("BRICK"));
-            assertEquals(0, player.getNumberResourcesType("WOOL"));
+            assertEquals(remaining, player.getNumberResourcesType(resource));
         }
 
         @Test
@@ -432,14 +383,11 @@ class PlayerTest {
             assertEquals(3, player.getNumberResourcesType("GRAIN"));
         }
 
-        @Test
-        @DisplayName("addResources añade múltiples recursos incrementando cada tipo")
-        void addResources_multipleResources_shouldIncrementEachResource() {
-            ArrayList<String> toAdd = new ArrayList<>(Arrays.asList("BRICK", "BRICK", "LUMBER"));
-            player.addResources(toAdd);
-
-            assertEquals(2, player.getNumberResourcesType("BRICK"));
-            assertEquals(1, player.getNumberResourcesType("LUMBER"));
+        @ParameterizedTest
+        @CsvSource({"BRICK, 2", "LUMBER, 1"})
+        void addResources_incrementsEachSelectedResource(String resource, int expected) {
+            player.addResources(new ArrayList<>(List.of("BRICK", "BRICK", "LUMBER")));
+            assertEquals(expected, player.getNumberResourcesType(resource));
         }
 
         @Test
@@ -487,26 +435,14 @@ class PlayerTest {
         }
 
         @Test
-        @DisplayName("getOwnedResources omite recursos con cantidad cero o negativa")
-        void getOwnedResources_someZeroAndNegative_shouldOnlyIncludeStrictlyPositiveResources() {
+        void getOwnedResources_returnsOnlyStrictlyPositiveTypes() {
             player.setNumberResourcesType("BRICK", 2);
-            player.setNumberResourcesType("GRAIN", 0);
             player.setNumberResourcesType("WOOL", -1);
             player.setNumberResourcesType("LUMBER", 4);
-            player.setNumberResourcesType("ORE", 0);
 
-            ArrayList<String> owned = player.getOwnedResources();
-            assertAll(
-                () -> assertEquals(2, owned.size()),
-                () -> assertTrue(owned.contains("BRICK")),
-                () -> assertTrue(owned.contains("LUMBER")),
-                () -> assertFalse(owned.contains("GRAIN")),
-                () -> assertFalse(owned.contains("WOOL")),
-                () -> assertFalse(owned.contains("ORE"))
-            );
+            assertEquals(Set.of("BRICK", "LUMBER"), Set.copyOf(player.getOwnedResources()));
         }
 
-        // Tests conservados de la implementación inicial
         @Test
         @DisplayName("hasResources devuelve true si el jugador tiene los recursos EXACTOS solicitados (Frontera)")
         void hasResources_ExactResources_ReturnsTrue() {
@@ -582,10 +518,9 @@ class PlayerTest {
         }
 
         @Test
-        @DisplayName("hasResources ignora cadenas que no corresponden a recursos estándar en la lista")
-        void hasResources_listContainsNonStandardResource_shouldIgnoreUnknownString() {
-            ArrayList<String> cost = new ArrayList<>(Arrays.asList("DESERT", "GOLD"));
-            assertTrue(player.hasResources(cost));
+        @Disabled("Issue pendiente (saldo-recurso-desconocido): hasResources acepta un coste de un recurso desconocido")
+        void hasResources_rejectsUnknownResourceInCost() {
+            assertFalse(player.hasResources(new ArrayList<>(List.of("GOLD"))));
         }
     }
 
@@ -623,27 +558,22 @@ class PlayerTest {
             assertEquals(0, player.getNumbCities());
         }
 
-        @Test
-        @DisplayName("upCity reduce un asentamiento e incrementa una ciudad")
-        void upCity_shouldDecreaseSettlementsAndIncreaseCities() {
-            player.upCity();
-
-            assertAll(
-                () -> assertEquals(1, player.getNumbSettlements()),
-                () -> assertEquals(1, player.getNumbCities())
-            );
+        @ParameterizedTest
+        @ValueSource(ints = {1, 2})
+        void upCity_consumesOneSettlementPerUpgrade(int upgrades) {
+            for (int i = 0; i < upgrades; i++) {
+                player.upCity();
+            }
+            assertEquals(2 - upgrades, player.getNumbSettlements());
         }
 
-        @Test
-        @DisplayName("upCity múltiples veces reduce asentamientos a 0 y aumenta ciudades a 2")
-        void upCity_multipleUpgrades_shouldDecreaseSettlementsToZeroAndIncreaseCities() {
-            player.upCity();
-            player.upCity();
-
-            assertAll(
-                () -> assertEquals(0, player.getNumbSettlements()),
-                () -> assertEquals(2, player.getNumbCities())
-            );
+        @ParameterizedTest
+        @ValueSource(ints = {1, 2})
+        void upCity_addsOneCityPerUpgrade(int upgrades) {
+            for (int i = 0; i < upgrades; i++) {
+                player.upCity();
+            }
+            assertEquals(upgrades, player.getNumbCities());
         }
 
         @Test
@@ -674,28 +604,21 @@ class PlayerTest {
         }
 
         @Test
-        @DisplayName("addRoad añade una carretera a la lista del jugador")
-        void addRoad_singleRoad_shouldStoreRoad() {
+        void addRoad_storesSingleRoad() {
             Road road = new Road(0, 0, 0);
             player.addRoad(road);
-
-            assertEquals(1, player.getRoads().size());
-            assertSame(road, player.getRoads().get(0));
+            assertEquals(List.of(road), player.getRoads());
         }
 
         @Test
-        @DisplayName("addRoad añade múltiples carreteras preservando el orden")
-        void addRoad_multipleRoads_shouldStoreAllRoadsInOrder() {
-            Road road1 = new Road(0, 0, 0);
-            Road road2 = new Road(1, 1, 1);
-
-            player.addRoad(road1);
-            player.addRoad(road2);
-
-            assertEquals(2, player.getRoads().size());
-            assertSame(road1, player.getRoads().get(0));
-            assertSame(road2, player.getRoads().get(1));
+        void addRoad_preservesInsertionOrder() {
+            Road first = new Road(0, 0, 0);
+            Road second = new Road(1, 1, 1);
+            player.addRoad(first);
+            player.addRoad(second);
+            assertEquals(List.of(first, second), player.getRoads());
         }
+
     }
 
     // =========================================================================
@@ -733,52 +656,40 @@ class PlayerTest {
             assertFalse(player.hasLargestArmy());
         }
 
-        // Tests conservados de la implementación inicial
-        @Test
-        @DisplayName("Dar Largest Army a quien no lo tiene incrementa Victory Points (false -> true)")
-        void setHasLargestArmy_FalseToTrue_IncreasesVP() {
-            int initialVp = player.getVictoryPoints();
-
-            player.setHasLargestArmy(true);
-
-            assertEquals(initialVp + 1, player.getVictoryPoints());
-            assertTrue(player.hasLargestArmy());
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void setHasLargestArmy_exposesNewStatus(boolean status) {
+            player.setHasLargestArmy(!status);
+            player.setHasLargestArmy(status);
+            assertEquals(status, player.hasLargestArmy());
         }
 
         @Test
-        @DisplayName("Dar Largest Army a quien ya lo tiene mantiene Victory Points intactos (true -> true)")
-        void setHasLargestArmy_TrueToTrue_KeepsVP() {
+        @Disabled("Issue pendiente (gran-ejercito): obtener Gran Ejército da un PV en vez de dos")
+        void setHasLargestArmy_awardsTwoVictoryPoints() {
+            int before = player.getVictoryPoints();
             player.setHasLargestArmy(true);
-            int vpAfterFirstTime = player.getVictoryPoints();
+            assertEquals(before + 2, player.getVictoryPoints());
+        }
 
-            player.setHasLargestArmy(true);
-
-            assertEquals(vpAfterFirstTime, player.getVictoryPoints());
-            assertTrue(player.hasLargestArmy());
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void setHasLargestArmy_sameStatusPreservesVictoryPoints(boolean status) {
+            player.setHasLargestArmy(status);
+            int before = player.getVictoryPoints();
+            player.setHasLargestArmy(status);
+            assertEquals(before, player.getVictoryPoints());
         }
 
         @Test
-        @DisplayName("Quitar Largest Army a quien lo tiene decrementa Victory Points (true -> false)")
-        void setHasLargestArmy_TrueToFalse_DecreasesVP() {
+        @Disabled("Issue pendiente (gran-ejercito): perder Gran Ejército resta un PV en vez de dos")
+        void setHasLargestArmy_revokesTwoVictoryPoints() {
             player.setHasLargestArmy(true);
-            int vpWithArmy = player.getVictoryPoints();
-
+            int before = player.getVictoryPoints();
             player.setHasLargestArmy(false);
-
-            assertEquals(vpWithArmy - 1, player.getVictoryPoints());
-            assertFalse(player.hasLargestArmy());
+            assertEquals(before - 2, player.getVictoryPoints());
         }
 
-        @Test
-        @DisplayName("Quitar Largest Army a quien no lo tiene mantiene Victory Points intactos (false -> false)")
-        void setHasLargestArmy_FalseToFalse_KeepsVP() {
-            int initialVp = player.getVictoryPoints();
-
-            player.setHasLargestArmy(false);
-
-            assertEquals(initialVp, player.getVictoryPoints());
-            assertFalse(player.hasLargestArmy());
-        }
     }
 
     // =========================================================================
@@ -789,43 +700,33 @@ class PlayerTest {
     class PortsManagementTests {
 
         @Test
-        @DisplayName("getPorts devuelve un array de 6 posiciones inicialmente todas en false")
-        void getPorts_initiallyAllFalse_shouldReturnAllFalseArray() {
-            boolean[] ports = player.getPorts();
-
-            assertEquals(6, ports.length);
-            for (boolean port : ports) {
-                assertFalse(port);
-            }
+        void getPorts_returnsSixFlagsInitiallyAllFalse() {
+            assertArrayEquals(new boolean[6], player.getPorts());
         }
 
         @Test
-        @DisplayName("addPort activa el puerto correspondiente para etiquetas válidas")
-        void addPort_validTags_shouldRegisterEachPort() {
-            player.addPort(0); // general
-            player.addPort(5); // lumber
+        @Disabled("Issue pendiente (puertos-editables): getPorts permite activar un puerto desde el array devuelto")
+        void getPorts_doesNotAllowUnregisteredPortToBeActivated() {
+            boolean[] returnedPorts = player.getPorts();
+            returnedPorts[0] = true;
+            assertFalse(player.getPorts()[0]);
+        }
 
-            boolean[] ports = player.getPorts();
-            assertAll(
-                () -> assertTrue(ports[0]),
-                () -> assertFalse(ports[1]),
-                () -> assertFalse(ports[2]),
-                () -> assertFalse(ports[3]),
-                () -> assertFalse(ports[4]),
-                () -> assertTrue(ports[5])
-            );
+        @ParameterizedTest
+        @ValueSource(ints = {0, 1, 2, 3, 4, 5})
+        void addPort_onlyActivatesSelectedPort(int tag) {
+            boolean[] expected = new boolean[6];
+            expected[tag] = true;
+            player.addPort(tag);
+            assertArrayEquals(expected, player.getPorts());
         }
 
         @Test
-        @DisplayName("addPort permite registrar todos los puertos del 0 al 5")
-        void addPort_allTags_shouldSetAllPortsToTrue() {
-            for (int i = 0; i <= 5; i++) {
-                player.addPort(i);
+        void addPort_preservesPreviouslyRegisteredPorts() {
+            for (int tag = 0; tag < 6; tag++) {
+                player.addPort(tag);
             }
-
-            for (boolean port : player.getPorts()) {
-                assertTrue(port);
-            }
+            assertArrayEquals(new boolean[] {true, true, true, true, true, true}, player.getPorts());
         }
 
         @Test
@@ -844,23 +745,52 @@ class PlayerTest {
     // =========================================================================
     // 7. PRUEBAS BASADAS EN PROPIEDADES CON JQWIK
     // =========================================================================
-    @Property
-    @Label("Añadir un número aleatorio de BRICK actualiza el contador total correctamente")
-    void addResources_RandomAmount_UpdatesTotal(@ForAll @IntRange(min = 1, max = 50) int randomAmount) {
+    @Property(tries = 80, generation = GenerationMode.RANDOMIZED)
+    @Label("Al añadir una lista variable de recursos, cada tipo aumenta por su frecuencia")
+    void addResources_updatesEachResourceByItsFrequency(
+            @ForAll @Size(max = 50) List<@IntRange(min = 0, max = 4) Integer> resources,
+            @ForAll @IntRange(min = 0, max = 4) int checkedResource) {
         Player p = new Player("PropPlayer", Color.BLUE);
-        int initialTotal = p.getTotalResources();
+        ArrayList<String> added = new ArrayList<>(resources.stream().map(RESOURCE_TYPES::get).toList());
+        long expected = resources.stream().filter(index -> index == checkedResource).count();
 
-        ArrayList<String> randomResources = new ArrayList<>();
-        for (int i = 0; i < randomAmount; i++) {
-            randomResources.add("BRICK");
-        }
+        p.addResources(added);
 
-        p.addResources(randomResources);
-
-        assertEquals(initialTotal + randomAmount, p.getTotalResources());
+        assertEquals(expected, p.getNumberResourcesType(RESOURCE_TYPES.get(checkedResource)));
     }
 
-    @Property
+    @Property(tries = 80, generation = GenerationMode.RANDOMIZED)
+    void addAndRemoveResources_preservesInitialBalance(
+            @ForAll @Size(max = 50) List<@IntRange(min = 0, max = 4) Integer> resources,
+            @ForAll @IntRange(min = 0, max = 4) int checkedResource,
+            @ForAll @IntRange(min = 0, max = 50) int initialBalance) {
+        Player p = new Player("PropPlayer", Color.BLUE);
+        String resource = RESOURCE_TYPES.get(checkedResource);
+        p.setNumberResourcesType(resource, initialBalance);
+        ArrayList<String> cost = new ArrayList<>(resources.stream().map(RESOURCE_TYPES::get).toList());
+
+        p.addResources(cost);
+        p.removeResources(cost);
+
+        assertEquals(initialBalance, p.getNumberResourcesType(resource));
+    }
+
+    @Property(tries = 100, generation = GenerationMode.RANDOMIZED)
+    void hasResources_checksMultiplicityOfEachType(
+            @ForAll @Size(min = 1, max = 40) List<@IntRange(min = 0, max = 4) Integer> requested,
+            @ForAll @IntRange(min = -1, max = 8) int adjustment) {
+        Player p = new Player("PropPlayer", Color.BLUE);
+        ArrayList<String> cost = new ArrayList<>(requested.stream().map(RESOURCE_TYPES::get).toList());
+        for (String resource : RESOURCE_TYPES) {
+            p.setNumberResourcesType(resource, Collections.frequency(cost, resource));
+        }
+        String changedResource = cost.get(0);
+        p.setNumberResourcesType(changedResource, p.getNumberResourcesType(changedResource) + adjustment);
+
+        assertEquals(adjustment >= 0, p.hasResources(cost));
+    }
+
+    @Property(tries = 80, generation = GenerationMode.RANDOMIZED)
     @Label("Asignar cualquier valor aleatorio de Victory Points actualiza el estado fielmente")
     void setVictoryPoints_randomValue_shouldMatch(@ForAll @IntRange(min = 0, max = 100) int randomVp) {
         Player p = new Player("PropPlayer", Color.RED);

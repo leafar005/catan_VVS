@@ -644,6 +644,17 @@ class GameTest {
         }
 
         @Test
+        @Disabled("Issue #46: placeCity acepta mejorar una ciudad existente")
+        void placeCity_rejectsAlreadyUpgradedCity() {
+            VertexLocation location = new VertexLocation(2, 2, 0);
+            City city = new City(location);
+            city.setOwner(player);
+            game.getBoard().setStructure(location, city);
+
+            assertFalse(game.placeCity(player, location));
+        }
+
+        @Test
         @Disabled("Issue #28: placeCity lanza NPE al consultar el propietario")
         void placeCity_rejectsUnownedVertex() {
             assertFalse(game.placeCity(player, new VertexLocation(2, 2, 0)));

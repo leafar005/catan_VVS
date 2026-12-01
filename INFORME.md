@@ -4,22 +4,22 @@ Medición local del 1 de diciembre de 2026 con OpenJDK 21.0.8, Maven 3.9.11 y ma
 
 ## 1. Pruebas
 
-`mvn clean test` terminó con **656 casos registrados, 625 ejecutados, 0 fallos, 0 errores y 31 omitidos**. Los casos parametrizados y repetidos aportan una entrada por invocación. En jqwik, cada propiedad aporta una entrada y el log registra aparte sus intentos, modo de generación y semilla.
+`mvn clean test` terminó con **658 casos registrados, 625 ejecutados, 0 fallos, 0 errores y 33 omitidos**. Los casos parametrizados y repetidos aportan una entrada por invocación. En jqwik, cada propiedad aporta una entrada y el log registra aparte sus intentos, modo de generación y semilla.
 
 | Familia | Registrados | Ejecutados | Omitidos |
 |---|---:|---:|---:|
-| Unidad, `board`, `game` y `runner` | 569 | 544 | 25 |
-| Integración funcional | 70 | 65 | 5 |
+| Unidad, `board`, `game` y `runner` | 570 | 544 | 26 |
+| Integración funcional | 71 | 65 | 6 |
 | ArchUnit | 11 | 10 | 1 |
 | JETM | 6 | 6 | 0 |
-| **Total** | **656** | **625** | **31** |
+| **Total** | **658** | **625** | **33** |
 
 ### Unidad funcional
 
 - Un archivo por clase de `board`, `game` y `runner` que contiene lógica probada. `CityTest`, `SettlementTest` y `RoadTest` comprueban su comportamiento específico, y `StructureTest` usa una instancia mínima de la clase abstracta para la asignación de dueño, ubicación y tipo. `TileTest`, `DevCardTest` y los tres tests de ubicaciones comprueban sus constructores y accesores. `DeckTest` comprueba la composición sin depender del orden y agota la baraja en los límites 24–26.
 - `GameTest` reúne los anteriores `GameUnitTest` y `GamePurchaseTest`. El primero tenía 14 métodos `@Test` en la base. Se emplea Mockito para delegación a `Board`, cambios del ladrón y consultas a `Deck`. Las compras comprueban cada recurso, los contadores iniciales de dos piezas, los límites exactos 4/5 poblados, 14/15 carreteras y 3/4 ciudades. Los casos de victoria cubren 9, 10 y 11 puntos, empate y la posición del ganador tras el barajado.
 - `BoardTest` separa las dimensiones de las matrices, tipo, propietario e indicador del ladrón. En `placeStructure` comprueba la exclusión por distancia incluso con el vecino ocupado en las filas 0 y 6. `GameRunnerTest` comprueba avance, retroceso, límites del acceso por índice y estado del ganador. La preparación por reflexión guarda y restaura el estado estático de `runner.GameRunner`.
-- El análisis del árbol sintáctico contó **430 métodos JUnit/jqwik, cada uno con una aserción o verificación Mockito**. El log de jqwik registró 16 propiedades, 13 en modo `RANDOMIZED`. Los generadores comprueban multiplicidad y conservación de recursos, cantidades en ambos jugadores, coordenadas y composición de barajas independientes. También se mantienen casos finitos exhaustivos.
+- El análisis del árbol sintáctico contó **432 métodos JUnit/jqwik, cada uno con una aserción o verificación Mockito**. El log de jqwik registró 16 propiedades, 13 en modo `RANDOMIZED`. Los generadores comprueban multiplicidad y conservación de recursos, cantidades en ambos jugadores, coordenadas y composición de barajas independientes. También se mantienen casos finitos exhaustivos.
 
 ### Integración funcional
 
@@ -27,7 +27,7 @@ Medición local del 1 de diciembre de 2026 con OpenJDK 21.0.8, Maven 3.9.11 y ma
 |---|---:|---|
 | `PlayerBoardIntegrationTest` | 40 | Colocación, producción, ciudad, ladrón, compras, 9/10 PV, empate y reproductores del ganador en posición 0 y del arranque sin lanzador |
 | `GameDeckIntegrationTest` | 8 | Compra con coste exacto, cobro con baraja vacía, entrega de la GUI y nombres de subtipos comprobados con cartas reales |
-| `TradeIntegrationTest` | 15 | Puertos obtenidos por colocación real, ratios 2:1, 3:1 y 4:1, y comercio bilateral con fondos suficientes e insuficientes |
+| `TradeIntegrationTest` | 16 | Puertos obtenidos por colocación real, ratios 2:1, 3:1 y 4:1, y comercio bilateral con fondos suficientes e insuficientes. El reproductor de 4:1 con puerto genérico está en [#47](https://github.com/leafar005/catan_VVS/issues/47) |
 | `GamePlayerFlowIntegrationTest` | 7 | Descarte con 7, 8 y 9 cartas y monopolio en partidas de tres y cuatro jugadores |
 
 La suite de integración de la base tenía 35 casos. Los colaboradores de integración son instancias reales. La prueba activa que reproduce la secuencia de entrega de la interfaz llama a `draw()` y `addDevCard()` de forma explícita. El reproductor de [#16](https://github.com/leafar005/catan_VVS/issues/16) omite esas llamadas y comprueba la entrega desde el contrato de compra.
@@ -42,7 +42,7 @@ Al activar la regla `slices().matching("(*)..").should().beFreeOfCycles()` en un
 
 | Comando | Resultado | Evidencia |
 |---|---|---|
-| `mvn clean test` | Éxito. 656 casos, 0 fallos y 31 omitidos | `target/surefire-reports/` y `target/site/jacoco/` |
+| `mvn clean test` | Éxito. 658 casos, 0 fallos y 33 omitidos | `target/surefire-reports/` y `target/site/jacoco/` |
 | `mvn pitest:mutationCoverage` | Éxito. Resumen y estados en la sección PIT | `target/pit-reports/index.html` y `target/pit-reports/mutations.xml` |
 | `mvn spotbugs:check` | Código de salida 1 por 31 avisos reportados | `target/spotbugsXml.xml` |
 | `mvn checkstyle:check` | Código de salida 1 por 1.097 infracciones | `target/checkstyle-result.xml` |
@@ -53,7 +53,7 @@ El numerador es lo cubierto. Un guion indica que la clase carece de ramas en byt
 
 | Clase | Instrucciones | Ramas | Líneas | Métodos |
 |---|---:|---:|---:|---:|
-| `board.Board` | 2.282/3.750 (60,9 %) | 284/460 (61,7 %) | 240/402 (59,7 %) | 20/24 (83,3 %) |
+| `board.Board` | 2.282/3.750 (60,9 %) | 285/460 (62,0 %) | 240/402 (59,7 %) | 20/24 (83,3 %) |
 | `board.City` | 20/20 | — | 6/6 | 2/2 |
 | `board.Deck` | 120/120 | 8/8 | 18/18 | 3/3 |
 | `board.DevCard` | 24/24 | — | 10/10 | 4/4 |
@@ -65,7 +65,7 @@ El numerador es lo cubierto. Un guion indica que la clase carece de ramas en byt
 | `board.Tile` | 77/77 | — | 24/24 | 10/10 |
 | `board.VertexLocation` | 11/11 | — | 4/4 | 2/2 |
 | `game.Game` | 919/954 (96,3 %) | 113/118 (95,8 %) | 183/190 (96,3 %) | 19/19 |
-| `game.Player` | 608/608 | 74/74 | 133/133 | 33/33 |
+| `game.Player` | 608/608 | 73/74 (98,6 %) | 133/133 | 33/33 |
 | `runner.GameRunner` | 59/108 (54,6 %) | — | 16/24 (66,7 %) | 9/11 (81,8 %) |
 | `runner.GameRunner$1` | 0/13 (0,0 %) | — | 0/4 (0,0 %) | 0/2 (0,0 %) |
 | **Total** | **4.247/5.812 (73,1 %)** | **483/664 (72,7 %)** | **678/858 (79,0 %)** | **123/131 (93,9 %)** |
@@ -73,14 +73,15 @@ El numerador es lo cubierto. Un guion indica que la clase carece de ramas en byt
 **Justificación de los bloques parciales**
 
 - `Board` acumula **162 líneas ausentes** en `findLongestRoad` (44), `findAdjacentRoads` (57), `findAdjacentRoadsDFS` (32) y `roadConnectsToOther` (29). El caso vacío y los fallos iniciales tienen reproductores aislados. Ejecutarlos fuera de la suite verde evita incorporar como comportamiento esperado las excepciones de [#17](https://github.com/leafar005/catan_VVS/issues/17) y [#18](https://github.com/leafar005/catan_VVS/issues/18), que impiden ejercitar el recorrido completo. Las otras 240 líneas sí se cubren. Quedan diez ramas de `checkPort`, entre ellas orientaciones que fallan la comprobación de vecinos antes de llegar al método, como `(5,6,0)`, y un salto del `switch` del constructor para filas fuera de 1–5. Los 18 vértices de puerto se ejercitan por la API pública.
-- La rama de salida de la espiral de `Board` depende de que el desierto caiga en la última casilla. Una ejecución previa cubrió 285 ramas de `Board` al observar esta salida y la final cubrió 284. El SUT de ambas ejecuciones es el mismo y las muestras son independientes. El desglose es una lectura de `jacoco.csv` y `jacoco.xml` de la ejecución final.
+- La rama de salida de la espiral de `Board` depende de que el desierto caiga en la última casilla. La revisión cubrió 285 ramas de `Board` al observar esa salida. La medición previa cubrió 284. El SUT de ambas ejecuciones es el mismo y las muestras son independientes. El desglose es una lectura de `jacoco.csv` y `jacoco.xml` de la ejecución final.
 - Las 35 instrucciones de bytecode, siete líneas y cinco ramas pendientes de `Game` están en `halfCards`. `input = 0` fuerza la variante de madera. Los casos 1–4 y la salida implícita de `switch` quedan sin ejecutar mediante la API. La suite activa alcanza los 19 métodos. Se registró una incidencia para el descarte de un recurso inexistente y otra para el descarte impar. [#26](https://github.com/leafar005/catan_VVS/issues/26) · [#27](https://github.com/leafar005/catan_VVS/issues/27)
+- En `Player` queda sin ejecutar en la suite verde la rama que ignora un tipo de recurso desconocido. Su reproductor se ejecuta por separado. [#37](https://github.com/leafar005/catan_VVS/issues/37)
 - En `GameRunner` se ejecutan los ocho métodos de estado y el inicializador estático. Quedan el constructor implícito, sin uso para una clase con API estática, y `main` con su `Runnable` anónimo, que crea la ventana Swing en el hilo de eventos.
 - JaCoCo y CheckStyle concentran el alcance en el código de producción `board`, `game` y `runner`. `gui` contiene el flujo de Swing y requiere una estrategia de UI. `lib` contiene código de layout de Oracle. PIT usa las mismas tres áreas como objetivos de mutación. SpotBugs mantiene un alcance de bytecode de producción más amplio porque puede inspeccionar Swing y layout sin levantar la interfaz.
 
 ### PIT 1.15.3
 
-PIT analizó 14 clases de `board`, `game` y `runner`. Sus pruebas candidatas se seleccionan por `board.*Test`, `game.*Test`, `integration.*Test` y `runner.*Test`. El resumen registra 4.722 invocaciones de pruebas contra mutantes. El XML conserva los estados y los tests que causaron cada eliminación.
+La medición de PIT de la entrega analizó 14 clases de `board`, `game` y `runner`. La revisión de incidencias añade dos reproductores desactivados a esa suite. Sus pruebas candidatas se seleccionan por `board.*Test`, `game.*Test`, `integration.*Test` y `runner.*Test`. El resumen registra 4.722 invocaciones de pruebas contra mutantes. El XML conserva los estados y los tests que causaron cada eliminación.
 
 | Archivo | Mutantes | `KILLED` | `TIMED_OUT` | `MEMORY_ERROR` | `SURVIVED` | `NO_COVERAGE` |
 |---|---:|---:|---:|---:|---:|---:|
@@ -133,12 +134,12 @@ Cada requisito usa 100 invocaciones de calentamiento sin contar y 300 muestras r
 
 | RNF | Escenario medido | Umbral sobre la media | Media JETM | Máximo observado | Justificación |
 |---|---|---:|---:|---:|---|
-| 01 | Crear tablero, barajar losetas, asignar números y reservar estructuras | < 50 ms | 0,009958 ms | 0,056458 ms | Arranque de partida con asignaciones de memoria |
-| 02 | Repartir recursos en una tirada productiva con dos poblados | < 5 ms | 0,005372 ms | 0,015834 ms | Operación frecuente de turno que recorre casillas y vértices |
-| 03 | Colocar un poblado con carretera propia adyacente | < 5 ms | 0,002010 ms | 0,069000 ms | Presupuesto para una decisión local de conectividad y distancia |
-| 04 | Colocar una carretera conectada a un poblado propio | < 5 ms | 0,001679 ms | 0,083292 ms | Presupuesto para validar conexión y registrar propiedad |
-| 05 | Tirar dados, comprar carretera, colocarla y evaluar `over()` en una partida real de tres jugadores | < 10 ms | 0,002136 ms | 0,037500 ms | Presupuesto acumulado para varias operaciones de dominio en el turno |
-| 06 | Cambiar dos ladrillos por mineral mediante un puerto real 2:1 | < 5 ms | 0,001624 ms | 0,006209 ms | Presupuesto para validar y aplicar una transacción de comercio |
+| 01 | Crear tablero, barajar losetas, asignar números y reservar estructuras | < 50 ms | 0,021037 ms | 2,072416 ms | Arranque de partida con asignaciones de memoria |
+| 02 | Repartir recursos en una tirada productiva con dos poblados | < 5 ms | 0,002791 ms | 0,005916 ms | Operación frecuente de turno que recorre casillas y vértices |
+| 03 | Colocar un poblado con carretera propia adyacente | < 5 ms | 0,001534 ms | 0,020917 ms | Presupuesto para una decisión local de conectividad y distancia |
+| 04 | Colocar una carretera conectada a un poblado propio | < 5 ms | 0,000911 ms | 0,035250 ms | Presupuesto para validar conexión y registrar propiedad |
+| 05 | Tirar dados, comprar carretera, colocarla y evaluar `over()` en una partida real de tres jugadores | < 10 ms | 0,002891 ms | 0,047750 ms | Presupuesto acumulado para varias operaciones de dominio en el turno |
+| 06 | Cambiar dos ladrillos por mineral mediante un puerto real 2:1 | < 5 ms | 0,005364 ms | 0,048959 ms | Presupuesto para validar y aplicar una transacción de comercio |
 
 `BoardPerformanceTest` cubre RNF-01 a RNF-04. `GameIntegrationPerformanceTest` cubre RNF-05 y RNF-06. RNF-05 usa jugadores nuevos para cada muestra y evita alcanzar el límite de carreteras durante la medición. El máximo se registra como contexto y el criterio de aceptación es la media. Estas pruebas miden memoria local y el coste de las operaciones concretas, con 300 muestras en esta máquina.
 
@@ -164,9 +165,11 @@ Cada requisito usa 100 invocaciones de calentamiento sin contar y 300 muestras r
 | [#22](https://github.com/leafar005/catan_VVS/issues/22) | Abierta | Se puede mover el ladrón al mar por `Board` y por `Game`. `BoardTest#moveRobber_seaTile_returnsFalse` y `GameTest#moveRobber_rejectsSeaTile`. [Comentario con la reproducción](https://github.com/leafar005/catan_VVS/issues/22#issuecomment-7322963134). |
 | [#23](https://github.com/leafar005/catan_VVS/issues/23) | Abierta | `placeRoad` atraviesa un poblado rival. `BoardTest#road_cannotPassThroughRivalSettlement`. |
 
+Las incidencias históricas de PIT y JETM incluyen el enlace al cambio de pruebas y el alcance de su verificación. El mutante equivalente de `Settlement` queda aclarado en [#6](https://github.com/leafar005/catan_VVS/issues/6). [#7](https://github.com/leafar005/catan_VVS/issues/7) · [#8](https://github.com/leafar005/catan_VVS/issues/8) · [#9](https://github.com/leafar005/catan_VVS/issues/9)
+
 ### Incidencias publicadas desde la auditoría
 
-Se abrieron 20 incidencias, que incluyen 16 discrepancias funcionales con reproductor, un hallazgo sobre ciclos de dependencias, un hallazgo estático del layout y dos tareas de estilo. El registro conserva las técnicas y los pasos de reproducción. [Registro de incidencias](ISSUES_PARA_ABRIR.md)
+Se abrieron 22 incidencias, que incluyen 18 discrepancias funcionales con reproductor, un hallazgo sobre ciclos de dependencias, un hallazgo estático del layout y dos tareas de estilo. El registro conserva las técnicas y los pasos de reproducción. [Registro de incidencias](ISSUES_PARA_ABRIR.md)
 
 | Issue | Hallazgo |
 |---|---|
@@ -176,7 +179,7 @@ Se abrieron 20 incidencias, que incluyen 16 discrepancias funcionales con reprod
 | [#28](https://github.com/leafar005/catan_VVS/issues/28) | Game.placeCity lanza NullPointerException en un vértice vacío |
 | [#29](https://github.com/leafar005/catan_VVS/issues/29) | Game.buyCity deja al jugador con un número negativo de poblados |
 | [#30](https://github.com/leafar005/catan_VVS/issues/30) | Game.npcTrade devuelve éxito con una oferta vacía |
-| [#31](https://github.com/leafar005/catan_VVS/issues/31) | Game.npcTrade cobra antes de detectar un recurso solicitado inválido |
+| [#31](https://github.com/leafar005/catan_VVS/issues/31) | Game.npcTrade descuenta cuatro ladrillos y falla si el recurso solicitado es inválido |
 | [#32](https://github.com/leafar005/catan_VVS/issues/32) | Game.npcTrade lanza NullPointerException con un recurso desconocido en la oferta |
 | [#33](https://github.com/leafar005/catan_VVS/issues/33) | Road.setOwner añade una carretera a la lista de un jugador al que rechaza como dueño |
 | [#34](https://github.com/leafar005/catan_VVS/issues/34) | Player.setHasLargestArmy aplica una bonificación de un PV donde corresponden dos |
@@ -190,8 +193,10 @@ Se abrieron 20 incidencias, que incluyen 16 discrepancias funcionales con reprod
 | [#42](https://github.com/leafar005/catan_VVS/issues/42) | Actualizar el TODO de validación de ratios en Game.npcTrade |
 | [#43](https://github.com/leafar005/catan_VVS/issues/43) | Dar nombre a los límites de piezas en las compras de Game |
 | [#44](https://github.com/leafar005/catan_VVS/issues/44) | Eliminar ciclos entre paquetes de producción para poder activar la regla de ArchUnit |
+| [#46](https://github.com/leafar005/catan_VVS/issues/46) | Game.placeCity acepta mejorar una ciudad que ya existe |
+| [#47](https://github.com/leafar005/catan_VVS/issues/47) | Game.npcTrade rechaza el intercambio 4:1 al tener un puerto 3:1 |
 
-Se ejecutaron los **30 métodos con `@Disabled` uno por uno**, desactivando `DisabledCondition` y seleccionando un único método por invocación en una copia de pruebas. En cada ejecución Surefire registró un caso y el fallo o error descrito. El `@ArchIgnore` de ciclos se levantó por separado y falló solo esa regla. La suite normal conserva las 31 omisiones.
+Se ejecutaron los **32 métodos con `@Disabled` uno por uno**, desactivando `DisabledCondition` y seleccionando un único método por invocación en una copia de pruebas. En cada ejecución Surefire registró un caso y el fallo o error descrito. El `@ArchIgnore` de ciclos se levantó por separado y falló solo esa regla. La suite normal conserva las 33 omisiones.
 
 Para repetir un reproductor de una clase anidada sin cambiar el código se puede usar el selector de Surefire. Tras la comprobación, `mvn clean test` regenera la evidencia de la suite verde.
 

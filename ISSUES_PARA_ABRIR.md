@@ -47,7 +47,7 @@ Se corrigió el diagnóstico y la incidencia quedó cerrada como `not planned` c
 
 Ejecutar `mvn checkstyle:check` sobre `1581144` con `sun_checks.xml`. El análisis reproduce 1.097 infracciones en código de producción. `Board.java` aporta 542, `Game.java` 191, `Player.java` 122, `GameRunner.java` 50 y las demás clases de `board` 192. El XML queda en `target/checkstyle-result.xml`.
 
-La descripción publicada espera 3.298 e incluye `gui`, `lib` y la comprobación de formato de los tests. El POM excluye `gui` y `lib` desde `041da6c`, y el análisis ejecutado abarca solo `src/`. El objetivo de esta issue es corregir el diagnóstico histórico. Evidencia asociada · informe XML de CheckStyle. [Issue #14](https://github.com/leafar005/catan_VVS/issues/14)
+La descripción original indicaba 3.298 infracciones e incluía `gui`, `lib` y el formato de los tests. El POM excluye `gui` y `lib` desde `041da6c`, y el análisis ejecutado abarca solo `src/`. El objetivo de esta issue es corregir el diagnóstico histórico. Evidencia asociada · informe XML de CheckStyle. [Issue #14](https://github.com/leafar005/catan_VVS/issues/14)
 
 ### #22 · Comentario de reproducción publicado
 
@@ -161,7 +161,7 @@ Test asociado · `GameTest.TradeTests#npcTrade_rejectsEmptyOffer`.
 
 **Issue** · [#31](https://github.com/leafar005/catan_VVS/issues/31)
 
-**Título** · `Game.npcTrade` cobra antes de detectar un recurso solicitado inválido
+**Título** · `Game.npcTrade` descuenta cuatro ladrillos y falla si el recurso solicitado es inválido
 
 **Etiqueta** · `bug`
 
@@ -169,9 +169,9 @@ Test asociado · `GameTest.TradeTests#npcTrade_rejectsEmptyOffer`.
 
 Detectado por partición de recursos solicitados en `1581144`. El método afectado es `game.Game.npcTrade(Player, String, ArrayList)`, líneas 331–339.
 
-Dar cuatro ladrillos al jugador sin puerto, ofrecerlos todos y solicitar `"INVALID"`. Se espera rechazar con código `2` y conservar la oferta. Se cobra el ladrillo y se lanza `NullPointerException` al intentar consultar la cantidad del tipo inexistente.
+Dar cuatro ladrillos al jugador sin puerto, ofrecerlos todos y solicitar `"INVALID"`. Se espera rechazar con código `2` y conservar la oferta. Se descuentan los cuatro ladrillos, el saldo queda en 0 y se lanza `NullPointerException` al intentar consultar la cantidad del tipo inexistente.
 
-Test asociado · `GameTest.TradeTests#npcTrade_rejectsUnknownResourceToBuy`, que comprueba el rechazo por código.
+Test asociado · `GameTest.TradeTests#npcTrade_rejectsUnknownResourceToBuy`, que comprueba el rechazo por código. Una reproducción directa comprobó por separado el saldo después de la excepción.
 
 ### `comercio-oferta-invalida`
 
@@ -300,6 +300,18 @@ Detectado por frontera superior del índice en una partida válida de tres jugad
 Inicializar tres jugadores con `index = 2` y avanzar una vez. Se espera volver al índice 0. Se obtiene `IndexOutOfBoundsException: Index 3 out of bounds for length 3` porque el módulo usa el literal 4.
 
 Test asociado · `GameRunnerTest#nextPlayer_wrapsFromThirdToFirstWithThreePlayers`.
+
+### Mejora de una ciudad existente
+
+**Issue** · [#46](https://github.com/leafar005/catan_VVS/issues/46)
+
+Con una `City` propia ya colocada en `(2,2,0)`, `Game.placeCity` devuelve `true`. Se espera `false` porque la operación solo puede mejorar un poblado. El reproductor es `GameTest.PlacementTests#placeCity_rejectsAlreadyUpgradedCity`.
+
+### Comercio 4:1 con puerto genérico
+
+**Issue** · [#47](https://github.com/leafar005/catan_VVS/issues/47)
+
+Tras obtener un puerto 3:1 con un poblado en `(5,4,0)`, ofrecer cuatro ladrillos por un mineral devuelve `2`. Se espera `0` porque el intercambio 4:1 con el banco sigue disponible. El reproductor es `TradeIntegrationTest#npcTrade_acceptsBankRatioWithGenericPort`.
 
 ## Incidencias derivadas de herramientas
 

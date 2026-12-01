@@ -17,8 +17,10 @@
         <junit.version>5.10.1</junit.version>
         <jqwik.version>1.8.2</jqwik.version>
         <archunit.version>1.2.1</archunit.version>
-        <jacoco.version>0.8.11</jacoco.version>
+        <jacoco.version>0.8.13</jacoco.version>
+        <mockito.version>5.20.0</mockito.version>
         <pitest.version>1.15.3</pitest.version>
+        <argLine></argLine>
     </properties>
 
     <dependencies>
@@ -32,6 +34,12 @@
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-engine</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-params</artifactId>
             <version>${junit.version}</version>
             <scope>test</scope>
         </dependency>
@@ -57,19 +65,20 @@
             <groupId>fm.void.jetm</groupId>
             <artifactId>jetm</artifactId>
             <version>1.2.3</version>
+            <scope>test</scope>
         </dependency>
 
         <!-- Mockito (Mocking Framework) -->
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
-            <version>5.10.0</version>
+            <version>${mockito.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-junit-jupiter</artifactId>
-            <version>5.10.0</version>
+            <version>${mockito.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -90,6 +99,9 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.2.3</version>
+                <configuration>
+                    <argLine>@{argLine} -XX:+EnableDynamicAgentLoading</argLine>
+                </configuration>
             </plugin>
 
             <!-- JaCoCo (Coverage) -->
@@ -133,14 +145,21 @@
                     </dependency>
                 </dependencies>
                 <configuration>
-                    <!-- Restringir mutaciones solo a board y game -->
                     <targetClasses>
                         <param>board.*</param>
                         <param>game.*</param>
+                        <param>runner.*</param>
                     </targetClasses>
                     <targetTests>
-                        <param>*Test</param>
+                        <param>board.*Test</param>
+                        <param>game.*Test</param>
+                        <param>integration.*Test</param>
+                        <param>runner.*Test</param>
                     </targetTests>
+                    <outputFormats>
+                        <param>HTML</param>
+                        <param>XML</param>
+                    </outputFormats>
                 </configuration>
             </plugin>
 

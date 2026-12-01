@@ -1,8 +1,8 @@
 package board;
 
 import game.Player;
-import net.jqwik.api.Assume;
 import net.jqwik.api.ForAll;
+import net.jqwik.api.GenerationMode;
 import net.jqwik.api.Label;
 import net.jqwik.api.Property;
 import net.jqwik.api.constraints.IntRange;
@@ -12,12 +12,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.stream.Stream;
 import java.util.Map;
 import java.util.Set;
 
@@ -274,45 +277,61 @@ class BoardTest {
         }
 
         @Test
-        @DisplayName("Cada casilla de tierra conoce sus propias coordenadas")
+        @DisplayName("Las coordenadas de cada casilla de tierra coinciden con su posición")
         void constructor_landTileCoordinatesMatchArrayIndex() {
-            boolean allMatch = true;
-            for (int[] c : LAND) {
-                Location l = board.getTiles()[c[0]][c[1]].getLocation();
-                allMatch &= l.getXCoord() == c[0] && l.getYCoord() == c[1];
-            }
-            assertTrue(allMatch);
+            List<List<Integer>> expected = Arrays.stream(LAND).map(c -> List.of(c[0], c[1])).toList();
+            List<List<Integer>> actual = Arrays.stream(LAND).map(c -> {
+                Location location = board.getTiles()[c[0]][c[1]].getLocation();
+                return List.of(location.getXCoord(), location.getYCoord());
+            }).toList();
+            assertEquals(expected, actual);
         }
 
         @Test
-        @DisplayName("Las casillas de mar no tienen tipo ni número")
-        void constructor_seaTilesHaveNoTypeAndNumberZero() {
-            Tile sea = board.getTiles()[0][0];
-            assertTrue(sea.getType() == null && sea.getNumber() == 0);
+        void constructor_seaTileHasNoType() {
+            assertNull(board.getTiles()[0][0].getType());
         }
 
         @Test
-        @DisplayName("Las dimensiones de las matrices son 7x7, 7x7x2 y 7x7x3")
-        void constructor_gridDimensions() {
-            String dims = board.getTiles().length + "x" + board.getTiles()[0].length + " "
-                    + board.getStructures().length + "x" + board.getStructures()[0].length + "x"
-                    + board.getStructures()[0][0].length + " "
-                    + board.getRoads().length + "x" + board.getRoads()[0].length + "x" + board.getRoads()[0][0].length;
-            assertEquals("7x7 7x7x2 7x7x3", dims);
+        void constructor_seaTileHasNoNumber() {
+            assertEquals(0, board.getTiles()[0][0].getNumber());
         }
 
         @Test
-        @DisplayName("Todos los vértices empiezan como poblados sin dueño")
-        void constructor_allStructuresAreUnownedSettlements() {
-            boolean ok = true;
-            for (Structure[][] a : board.getStructures()) {
-                for (Structure[] b : a) {
-                    for (Structure s : b) {
-                        ok &= s instanceof Settlement && s.getOwner() == null && s.getType() == 0;
-                    }
-                }
-            }
-            assertTrue(ok);
+        void constructor_tileGridIsSevenBySeven() {
+            Tile[][] tiles = board.getTiles();
+            assertEquals(List.of(7, 7), List.of(tiles.length, tiles[0].length));
+        }
+
+        @Test
+        void constructor_structureGridHasTwoOrientationsPerCell() {
+            Structure[][][] structures = board.getStructures();
+            assertEquals(List.of(7, 7, 2), List.of(structures.length, structures[0].length, structures[0][0].length));
+        }
+
+        @Test
+        void constructor_roadGridHasThreeOrientationsPerCell() {
+            Road[][][] roads = board.getRoads();
+            assertEquals(List.of(7, 7, 3), List.of(roads.length, roads[0].length, roads[0][0].length));
+        }
+
+        private Stream<Structure> allStructures() {
+            return Arrays.stream(board.getStructures()).flatMap(Arrays::stream).flatMap(Arrays::stream);
+        }
+
+        @Test
+        void constructor_allVerticesStartAsSettlements() {
+            assertTrue(allStructures().allMatch(Settlement.class::isInstance));
+        }
+
+        @Test
+        void constructor_allVerticesStartUnowned() {
+            assertTrue(allStructures().allMatch(structure -> structure.getOwner() == null));
+        }
+
+        @Test
+        void constructor_allVerticesStartWithSettlementType() {
+            assertTrue(allStructures().allMatch(structure -> structure.getType() == 0));
         }
 
         @Test
@@ -636,6 +655,13 @@ class BoardTest {
         }
 
         @Test
+        void place_top_y4_checksOccupiedNeighbourInLastRow() {
+            own(board, e(3, 4, 0), alice);
+            own(board, v(4, 6, 1), bob);
+            assertFalse(board.placeStructure(v(3, 4, 0), alice));
+        }
+
+        @Test
         @DisplayName("Sup. frontera y = 5: se omite el vecino inexistente en y = 7")
         void place_top_y5_skipsNeighbourOutsideBoard() {
             own(board, e(3, 5, 0), alice);
@@ -707,6 +733,13 @@ class BoardTest {
             own(board, e(3, 2, 0), alice);
             own(board, BOTTOM, bob);
             assertFalse(board.placeStructure(BOTTOM, alice));
+        }
+
+        @Test
+        void place_bottom_y2_checksOccupiedNeighbourInFirstRow() {
+            own(board, e(3, 1, 0), alice);
+            own(board, v(2, 0, 0), bob);
+            assertFalse(board.placeStructure(v(3, 2, 1), alice));
         }
 
         @Test
@@ -1047,6 +1080,27 @@ class BoardTest {
         void road_rivalRoadIsNotAConnection() {
             own(board, e(3, 3, 1), bob);
             assertFalse(board.placeRoad(e(3, 3, 0), alice));
+        }
+
+        private void connectRoadToOwnSettlement(int orientation) {
+            VertexLocation settlement = orientation == 1 ? v(2, 2, 0) : v(3, 3, 1);
+            own(board, settlement, alice);
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {1, 2})
+        void place_ownSettlementAllowsRoad(int orientation) {
+            connectRoadToOwnSettlement(orientation);
+            assertTrue(board.placeRoad(e(2, 2, orientation), alice));
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {1, 2})
+        void place_ownSettlementAssignsRoadOwner(int orientation) {
+            connectRoadToOwnSettlement(orientation);
+            EdgeLocation location = e(2, 2, orientation);
+            board.placeRoad(location, alice);
+            assertSame(alice, board.getRoad(location).getOwner());
         }
 
         @Test
@@ -1467,7 +1521,7 @@ class BoardTest {
     }
 
     // =========================================================================
-    // 11. CAMINO MÁS LARGO (defectuoso: ver Issues #9, #10 y #11)
+    // 11. CAMINO MÁS LARGO (defectuoso: ver issues #17, #18 y #19)
     // =========================================================================
     @Nested
     @DisplayName("findLongestRoad")
@@ -1496,15 +1550,6 @@ class BoardTest {
             assertEquals(1, board.findLongestRoad(alice));
         }
 
-        @Test
-        @Disabled("Issues #17 y #18: findLongestRoad lanza excepción con cualquier carretera")
-        @DisplayName("Tres carreteras en línea: longitud 3")
-        void longest_chainOfThree_isThree() {
-            own(board, e(3, 3, 1), alice); // (3,3,0) -> (4,4,1)
-            own(board, e(4, 3, 0), alice); // (4,4,1) -> (4,3,0)
-            own(board, e(4, 3, 1), alice); // (4,3,0) -> (5,4,1)
-            assertEquals(3, board.findLongestRoad(alice));
-        }
     }
 
     // =========================================================================
@@ -1561,15 +1606,30 @@ class BoardTest {
         assertEquals(0, totalResources(p));
     }
 
-    @Property(tries = 50)
-    @Label("Tras mover el ladrón a cualquier otra casilla de tierra, solo esa casilla tiene ladrón")
+    private Location anotherLandTile(Board board, int landIndex) {
+        int[] coordinates = LAND[landIndex];
+        Location current = board.getRobberLocation();
+        if (current.getXCoord() == coordinates[0] && current.getYCoord() == coordinates[1]) {
+            coordinates = LAND[(landIndex + 1) % LAND.length];
+        }
+        return new Location(coordinates[0], coordinates[1]);
+    }
+
+    @Property(tries = 50, generation = GenerationMode.RANDOMIZED)
+    @Label("Tras mover el ladrón a otra casilla, solo una casilla tiene ladrón")
     void prop_robberIsAlwaysOnExactlyOneTile(@ForAll @IntRange(min = 0, max = 18) int landIndex) {
         Board b = new Board();
-        Location dest = new Location(LAND[landIndex][0], LAND[landIndex][1]);
-        Location cur = b.getRobberLocation();
-        Assume.that(cur.getXCoord() != dest.getXCoord() || cur.getYCoord() != dest.getYCoord());
-        b.moveRobber(dest);
-        assertTrue(tilesWithRobber(b) == 1 && b.getTile(dest).hasRobber());
+        b.moveRobber(anotherLandTile(b, landIndex));
+        assertEquals(1, tilesWithRobber(b));
+    }
+
+    @Property(tries = 50, generation = GenerationMode.RANDOMIZED)
+    @Label("Tras mover el ladrón a otra casilla, el destino tiene el ladrón")
+    void prop_robberIsOnDestinationTile(@ForAll @IntRange(min = 0, max = 18) int landIndex) {
+        Board b = new Board();
+        Location destination = anotherLandTile(b, landIndex);
+        b.moveRobber(destination);
+        assertTrue(b.getTile(destination).hasRobber());
     }
 
     @Property(tries = 50)
@@ -1582,7 +1642,7 @@ class BoardTest {
         assertEquals(List.of(p), b.getRobberAdjacentPlayers());
     }
 
-    @Property(tries = 50)
+    @Property(tries = 80, generation = GenerationMode.RANDOMIZED)
     @Label("Ningún vértice de tierra libre rechaza un poblado inicial en un tablero vacío")
     void prop_anyLandVertexAcceptsFirstSettlement(@ForAll @IntRange(min = 0, max = 18) int landIndex,
             @ForAll @IntRange(min = 0, max = 1) int orientation) {

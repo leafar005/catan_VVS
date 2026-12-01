@@ -105,14 +105,14 @@ class GameRunnerTest {
     }
 
     @Test
-    @Disabled("Issue pendiente (turno-anterior): prevPlayer desde índice 0 intenta leer el índice -1")
+    @Disabled("Issue #38: prevPlayer desde índice 0 intenta leer el índice -1")
     void prevPlayer_wrapsFromFirstToLast() {
         GameRunner.prevPlayer();
         assertSame(players.get(3), GameRunner.getCurrentPlayer());
     }
 
     @Test
-    @Disabled("Issue pendiente (turno-tres): nextPlayer usa módulo 4 en una partida de tres")
+    @Disabled("Issue #39: nextPlayer usa módulo 4 en una partida de tres")
     void nextPlayer_wrapsFromThirdToFirstWithThreePlayers() {
         ArrayList<Player> participants = GameRunnerFixture.players(3);
         try (GameRunnerFixture ignored = new GameRunnerFixture(participants, 2)) {

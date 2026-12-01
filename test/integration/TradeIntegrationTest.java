@@ -5,6 +5,8 @@ import game.Game;
 import game.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -61,6 +63,12 @@ class TradeIntegrationTest {
         tradeAt(x, y, amount);
 
         assertEquals(8 - amount, buyer.getNumberResourcesType("BRICK"));
+    }
+
+    @Test
+    @Disabled("Issue #47: npcTrade rechaza el ratio 4:1 si hay puerto genérico")
+    void npcTrade_acceptsBankRatioWithGenericPort() {
+        assertEquals(0, tradeAt(5, 4, 4));
     }
 
     @ParameterizedTest

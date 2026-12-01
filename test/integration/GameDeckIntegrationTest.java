@@ -84,7 +84,7 @@ class GameDeckIntegrationTest {
     }
 
     @Test
-    @Disabled("Issue pendiente (baraja-vacia): buyDevCard cobra aunque la baraja esté vacía")
+    @Disabled("Issue #25: buyDevCard cobra aunque la baraja esté vacía")
     void buyDevCard_emptyDeckPreservesTotalResources() {
         for (int i = 0; i < 25; i++) {
             game.getDeck().draw();

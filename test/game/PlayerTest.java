@@ -203,14 +203,14 @@ class PlayerTest {
         }
 
         @Test
-        @Disabled("Issue pendiente (consulta-carta-nula): hasCard(null) lanza NPE con la mano poblada")
+        @Disabled("Issue #35: hasCard(null) lanza NPE con la mano poblada")
         void hasCard_nullQueryDoesNotMatch() {
             player.addDevCard(new DevCard("Progress", "Monopoly"));
             assertFalse(player.hasCard(null));
         }
 
         @Test
-        @Disabled("Issue pendiente (retirada-carta-nula): removeCard(null) lanza NPE con la mano poblada")
+        @Disabled("Issue #36: removeCard(null) lanza NPE con la mano poblada")
         void removeCard_nullQueryPreservesHand() {
             player.addDevCard(new DevCard("Progress", "Monopoly"));
             player.removeCard(null);
@@ -518,7 +518,7 @@ class PlayerTest {
         }
 
         @Test
-        @Disabled("Issue pendiente (saldo-recurso-desconocido): hasResources acepta un coste de un recurso desconocido")
+        @Disabled("Issue #37: hasResources acepta un coste de un recurso desconocido")
         void hasResources_rejectsUnknownResourceInCost() {
             assertFalse(player.hasResources(new ArrayList<>(List.of("GOLD"))));
         }
@@ -665,7 +665,7 @@ class PlayerTest {
         }
 
         @Test
-        @Disabled("Issue pendiente (gran-ejercito): obtener Gran Ejército da un PV en vez de dos")
+        @Disabled("Issue #34: obtener Gran Ejército da un PV en vez de dos")
         void setHasLargestArmy_awardsTwoVictoryPoints() {
             int before = player.getVictoryPoints();
             player.setHasLargestArmy(true);
@@ -682,7 +682,7 @@ class PlayerTest {
         }
 
         @Test
-        @Disabled("Issue pendiente (gran-ejercito): perder Gran Ejército resta un PV en vez de dos")
+        @Disabled("Issue #34: perder Gran Ejército resta un PV en vez de dos")
         void setHasLargestArmy_revokesTwoVictoryPoints() {
             player.setHasLargestArmy(true);
             int before = player.getVictoryPoints();
@@ -705,7 +705,7 @@ class PlayerTest {
         }
 
         @Test
-        @Disabled("Issue pendiente (puertos-editables): getPorts permite activar un puerto desde el array devuelto")
+        @Disabled("Issue #40: getPorts permite activar un puerto desde el array devuelto")
         void getPorts_doesNotAllowUnregisteredPortToBeActivated() {
             boolean[] returnedPorts = player.getPorts();
             returnedPorts[0] = true;

@@ -1,15 +1,15 @@
-# Textos para GitHub
+# Registro de incidencias en GitHub
 
-Los borradores se refieren al SUT del commit [`1581144`](https://github.com/leafar005/catan_VVS/commit/1581144149781f051f2c01fadee64d4807bcbe1c). Los reproductores están incluidos en las pruebas de esta entrega. Cada identificador entre paréntesis coincide con el motivo de `@Disabled` o `@ArchIgnore` hasta que GitHub asigne un número. Para ejecutar un reproductor de JUnit sin editar el archivo, usar su selector de clase y método entre comillas, por ejemplo
+Las incidencias se refieren al SUT del commit [`1581144`](https://github.com/leafar005/catan_VVS/commit/1581144149781f051f2c01fadee64d4807bcbe1c). Los reproductores están incluidos en las pruebas de esta entrega. Los números de este registro coinciden con los motivos de `@Disabled` y `@ArchIgnore` en la suite. Para ejecutar un reproductor de JUnit sin editar el archivo, usar su selector de clase y método entre comillas, por ejemplo
 
 ```sh
 mvn '-Dtest=PlayerBoardIntegrationTest#constructor_runsWithoutInitializingRunner' \
     '-Djunit.jupiter.conditions.deactivate=org.junit.*DisabledCondition' test
 ```
 
-## Actualizar issues existentes
+## Incidencias existentes actualizadas
 
-### #15 · Reabrir
+### #15 · Reabierta
 
 **Título** · `Location.equals` compara por identidad ubicaciones con las mismas coordenadas
 
@@ -23,7 +23,7 @@ Para reproducirlo, crear por separado `new Location(2, 2)` y `new Location(2, 2)
 
 Test asociado · `LocationTest.EqualityTests#equals_comparesTwoDistinctInstancesByCoordinates`. [Issue #15](https://github.com/leafar005/catan_VVS/issues/15)
 
-### #16 · Reabrir
+### #16 · Reabierta
 
 **Título** · `Game.buyDevCard` deja la entrega de la carta en manos de la interfaz
 
@@ -37,9 +37,9 @@ Dar al jugador una unidad de mineral, lana y grano, dejar cartas en la baraja y 
 
 Test asociado · `GameDeckIntegrationTest#buyDevCard_deliversOneCardWithoutAnyGuiCall`. [Issue #16](https://github.com/leafar005/catan_VVS/issues/16)
 
-### #14 · Reclasificar como deuda de estilo
+### #14 · Reclasificada como deuda de estilo
 
-Actualizar el diagnóstico y cerrar como `not planned`. La deuda de estilo se puede seguir mediante los borradores concretos de `TodoComment` y `MagicNumber`.
+Se corrigió el diagnóstico y la incidencia quedó cerrada como `not planned` con la etiqueta `documentation`. El seguimiento de estilo está en [#42](https://github.com/leafar005/catan_VVS/issues/42) y [#43](https://github.com/leafar005/catan_VVS/issues/43).
 
 **Título** · Actualizar el diagnóstico de CheckStyle de `board`, `game` y `runner`
 
@@ -47,21 +47,23 @@ Actualizar el diagnóstico y cerrar como `not planned`. La deuda de estilo se pu
 
 Ejecutar `mvn checkstyle:check` sobre `1581144` con `sun_checks.xml`. El análisis reproduce 1.097 infracciones en código de producción. `Board.java` aporta 542, `Game.java` 191, `Player.java` 122, `GameRunner.java` 50 y las demás clases de `board` 192. El XML queda en `target/checkstyle-result.xml`.
 
-La descripción publicada espera 3.298 e incluye `gui`, `lib` y la comprobación de formato de los tests. El POM excluye `gui` y `lib` desde `041da6c`, y el análisis ejecutado abarca solo `src/`. El objetivo de esta issue es corregir el diagnóstico histórico. Evidencia asociada · informe XML de CheckStyle. [Issue #14](https://github.com/leafar005/catan_VVS/issues/14)
+La descripción original indicaba 3.298 infracciones e incluía `gui`, `lib` y el formato de los tests. El POM excluye `gui` y `lib` desde `041da6c`, y el análisis ejecutado abarca solo `src/`. El objetivo de esta issue es corregir el diagnóstico histórico. Evidencia asociada · informe XML de CheckStyle. [Issue #14](https://github.com/leafar005/catan_VVS/issues/14)
 
-### #22 · Añadir un comentario de reproducción
+### #22 · Comentario de reproducción publicado
 
 **Título de la issue** · `Board.moveRobber` permite mover el ladrón a una casilla de mar
 
 **Etiqueta** · `bug`
 
-**Comentario**
+**Comentario** · [Ver en GitHub](https://github.com/leafar005/catan_VVS/issues/22#issuecomment-7322963134)
 
 La misma violación se reproduce vía `game.Game.moveRobber(Player, Location)` en `1581144`. Con una partida válida, invocar el método con `new Location(0, 0)`. Se espera `false` y conservar el ladrón en tierra. Se obtiene `true` y el indicador del ladrón pasa a la casilla de mar. Reproductor adicional · `GameTest.DiceAndRobberTests#moveRobber_rejectsSeaTile`. [Issue #22](https://github.com/leafar005/catan_VVS/issues/22)
 
-## Abrir issues de defectos funcionales
+## Defectos funcionales publicados
 
 ### `baraja-vacia`
+
+**Issue** · [#25](https://github.com/leafar005/catan_VVS/issues/25)
 
 **Título** · `Game.buyDevCard` cobra tres recursos cuando la baraja está vacía
 
@@ -77,6 +79,8 @@ Test asociado · `GameDeckIntegrationTest#buyDevCard_emptyDeckPreservesTotalReso
 
 ### `descarte-tipo`
 
+**Issue** · [#26](https://github.com/leafar005/catan_VVS/issues/26)
+
 **Título** · `Game.halfCards` descarta madera aunque la mano no contenga madera
 
 **Etiqueta** · `bug`
@@ -90,6 +94,8 @@ Dar a un jugador ocho ladrillos y cero madera. Invocar `halfCards()`. Se espera 
 Test asociado · `GameTest.ResourceFlowTests#halfCards_doesNotDiscardUnavailableLumber`. [Reglamento oficial de CATAN](https://www.catan.com/sites/default/files/2021-07/catan-25th-rules_eng-200313.pdf#page=5)
 
 ### `descarte-impar`
+
+**Issue** · [#27](https://github.com/leafar005/catan_VVS/issues/27)
 
 **Título** · `Game.halfCards` descarta cinco cartas de una mano de nueve
 
@@ -105,6 +111,8 @@ Test asociado · `GamePlayerFlowIntegrationTest#halfCards_nineCardsKeepsFive`. [
 
 ### `ciudad-vertice-vacio`
 
+**Issue** · [#28](https://github.com/leafar005/catan_VVS/issues/28)
+
 **Título** · `Game.placeCity` lanza `NullPointerException` en un vértice vacío
 
 **Etiqueta** · `bug`
@@ -118,6 +126,8 @@ Crear una partida y llamar a `placeCity` con un jugador y el vértice vacío `(2
 Test asociado · `GameTest.PlacementTests#placeCity_rejectsUnownedVertex`.
 
 ### `ciudad-sin-poblados`
+
+**Issue** · [#29](https://github.com/leafar005/catan_VVS/issues/29)
 
 **Título** · `Game.buyCity` deja al jugador con un número negativo de poblados
 
@@ -133,6 +143,8 @@ Test asociado · `GameTest.PurchaseTests#buyCity_keepsSettlementCountAtZeroWhenN
 
 ### `comercio-vacio`
 
+**Issue** · [#30](https://github.com/leafar005/catan_VVS/issues/30)
+
 **Título** · `Game.npcTrade` devuelve éxito con una oferta vacía
 
 **Etiqueta** · `bug`
@@ -147,7 +159,9 @@ Test asociado · `GameTest.TradeTests#npcTrade_rejectsEmptyOffer`.
 
 ### `comercio-compra-invalida`
 
-**Título** · `Game.npcTrade` cobra antes de detectar un recurso solicitado inválido
+**Issue** · [#31](https://github.com/leafar005/catan_VVS/issues/31)
+
+**Título** · `Game.npcTrade` descuenta cuatro ladrillos y falla si el recurso solicitado es inválido
 
 **Etiqueta** · `bug`
 
@@ -155,11 +169,13 @@ Test asociado · `GameTest.TradeTests#npcTrade_rejectsEmptyOffer`.
 
 Detectado por partición de recursos solicitados en `1581144`. El método afectado es `game.Game.npcTrade(Player, String, ArrayList)`, líneas 331–339.
 
-Dar cuatro ladrillos al jugador sin puerto, ofrecerlos todos y solicitar `"INVALID"`. Se espera rechazar con código `2` y conservar la oferta. Se cobra el ladrillo y se lanza `NullPointerException` al intentar consultar la cantidad del tipo inexistente.
+Dar cuatro ladrillos al jugador sin puerto, ofrecerlos todos y solicitar `"INVALID"`. Se espera rechazar con código `2` y conservar la oferta. Se descuentan los cuatro ladrillos, el saldo queda en 0 y se lanza `NullPointerException` al intentar consultar la cantidad del tipo inexistente.
 
-Test asociado · `GameTest.TradeTests#npcTrade_rejectsUnknownResourceToBuy`, que comprueba el rechazo por código.
+Test asociado · `GameTest.TradeTests#npcTrade_rejectsUnknownResourceToBuy`, que comprueba el rechazo por código. Una reproducción directa comprobó por separado el saldo después de la excepción.
 
 ### `comercio-oferta-invalida`
+
+**Issue** · [#32](https://github.com/leafar005/catan_VVS/issues/32)
 
 **Título** · `Game.npcTrade` lanza `NullPointerException` con un recurso desconocido en la oferta
 
@@ -175,6 +191,8 @@ Test asociado · `GameTest.TradeTests#npcTrade_rejectsUnknownResourceOffered`.
 
 ### `carretera-ajena`
 
+**Issue** · [#33](https://github.com/leafar005/catan_VVS/issues/33)
+
 **Título** · `Road.setOwner` añade una carretera a la lista de un jugador al que rechaza como dueño
 
 **Etiqueta** · `bug`
@@ -188,6 +206,8 @@ Asignar una carretera a Alicia e invocar `setOwner(Bob)` sobre la misma carreter
 Test asociado · `RoadTest#setOwner_doesNotAddRoadToRejectedOwnersList`.
 
 ### `gran-ejercito`
+
+**Issue** · [#34](https://github.com/leafar005/catan_VVS/issues/34)
 
 **Título** · `Player.setHasLargestArmy` aplica una bonificación de un PV donde corresponden dos
 
@@ -203,6 +223,8 @@ Tests asociados · `PlayerTest.KnightsAndLargestArmyTests#setHasLargestArmy_awar
 
 ### `consulta-carta-nula`
 
+**Issue** · [#35](https://github.com/leafar005/catan_VVS/issues/35)
+
 **Título** · `Player.hasCard(null)` lanza `NullPointerException` con la mano poblada
 
 **Etiqueta** · `bug`
@@ -216,6 +238,8 @@ Añadir `new DevCard("Progress", "Monopoly")` y llamar a `hasCard(null)`. Se esp
 Test asociado · `PlayerTest.DevelopmentCardsTests#hasCard_nullQueryDoesNotMatch`.
 
 ### `retirada-carta-nula`
+
+**Issue** · [#36](https://github.com/leafar005/catan_VVS/issues/36)
 
 **Título** · `Player.removeCard(null)` lanza `NullPointerException` con la mano poblada
 
@@ -231,6 +255,8 @@ Test asociado · `PlayerTest.DevelopmentCardsTests#removeCard_nullQueryPreserves
 
 ### `saldo-recurso-desconocido`
 
+**Issue** · [#37](https://github.com/leafar005/catan_VVS/issues/37)
+
 **Título** · `Player.hasResources` considera disponible un recurso desconocido
 
 **Etiqueta** · `bug`
@@ -244,6 +270,8 @@ Crear un jugador sin recursos y consultar `hasResources(new ArrayList<>(List.of(
 Test asociado · `PlayerTest.ResourceManagementTests#hasResources_rejectsUnknownResourceInCost`.
 
 ### `turno-anterior`
+
+**Issue** · [#38](https://github.com/leafar005/catan_VVS/issues/38)
 
 **Título** · `GameRunner.prevPlayer` usa el índice `-1` al retroceder desde el primer jugador
 
@@ -259,6 +287,8 @@ Test asociado · `GameRunnerTest#prevPlayer_wrapsFromFirstToLast`.
 
 ### `turno-tres`
 
+**Issue** · [#39](https://github.com/leafar005/catan_VVS/issues/39)
+
 **Título** · `GameRunner.nextPlayer` intenta acceder al cuarto jugador en una partida de tres
 
 **Etiqueta** · `bug`
@@ -271,9 +301,23 @@ Inicializar tres jugadores con `index = 2` y avanzar una vez. Se espera volver a
 
 Test asociado · `GameRunnerTest#nextPlayer_wrapsFromThirdToFirstWithThreePlayers`.
 
-## Abrir issues derivadas de herramientas
+### Mejora de una ciudad existente
+
+**Issue** · [#46](https://github.com/leafar005/catan_VVS/issues/46)
+
+Con una `City` propia ya colocada en `(2,2,0)`, `Game.placeCity` devuelve `true`. Se espera `false` porque la operación solo puede mejorar un poblado. El reproductor es `GameTest.PlacementTests#placeCity_rejectsAlreadyUpgradedCity`.
+
+### Comercio 4:1 con puerto genérico
+
+**Issue** · [#47](https://github.com/leafar005/catan_VVS/issues/47)
+
+Tras obtener un puerto 3:1 con un poblado en `(5,4,0)`, ofrecer cuatro ladrillos por un mineral devuelve `2`. Se espera `0` porque el intercambio 4:1 con el banco sigue disponible. El reproductor es `TradeIntegrationTest#npcTrade_acceptsBankRatioWithGenericPort`.
+
+## Incidencias derivadas de herramientas
 
 ### `puertos-editables`
+
+**Issue** · [#40](https://github.com/leafar005/catan_VVS/issues/40)
 
 **Título** · `Player.getPorts` permite activar un puerto desde el array devuelto
 
@@ -289,6 +333,8 @@ Test asociado · `PlayerTest.PortsManagementTests#getPorts_doesNotAllowUnregiste
 
 ### `layout-nullcheck`
 
+**Issue** · [#41](https://github.com/leafar005/catan_VVS/issues/41)
+
 **Título** · `GraphPaperLayout.getLargestCellSize` comprueba el componente nulo después de consultar la tabla
 
 **Etiqueta** · `bug`
@@ -302,6 +348,8 @@ Ejecutar `mvn spotbugs:check` y localizar el aviso en `target/spotbugsXml.xml`. 
 Evidencia asociada · alerta SpotBugs en `GraphPaperLayout.java:221`.
 
 ### `todo-comercio`
+
+**Issue** · [#42](https://github.com/leafar005/catan_VVS/issues/42)
 
 **Título** · Actualizar el TODO de validación de ratios en `Game.npcTrade`
 
@@ -317,6 +365,8 @@ Evidencia asociada · alerta en `target/checkstyle-result.xml` y `TradeIntegrati
 
 ### `limites-magicos`
 
+**Issue** · [#43](https://github.com/leafar005/catan_VVS/issues/43)
+
 **Título** · Dar nombre a los límites de piezas en las compras de `Game`
 
 **Etiqueta** · `bug` (hallazgo de mantenimiento)
@@ -330,6 +380,8 @@ Ejecutar `mvn checkstyle:check` y localizar los literales 15, 5 y 4 en `target/c
 Tests asociados · `GameTest.PurchaseTests#buyRoad_checksExactCapacity`, `#buySettlement_checksExactCapacity` y `#buyCity_checksExactCapacity`.
 
 ### `ciclos-paquetes`
+
+**Issue** · [#44](https://github.com/leafar005/catan_VVS/issues/44)
 
 **Título** · Eliminar ciclos entre paquetes de producción para poder activar la regla de ArchUnit
 

@@ -31,7 +31,7 @@ class GamePlayerFlowIntegrationTest {
     }
 
     @Test
-    @Disabled("Issue pendiente (descarte-impar): halfCards descarta cinco cartas de una mano de nueve")
+    @Disabled("Issue #27: halfCards descarta cinco cartas de una mano de nueve")
     void halfCards_nineCardsKeepsFive() {
         ArrayList<Player> players = GameRunnerFixture.players(3);
         Player checked = players.get(0);

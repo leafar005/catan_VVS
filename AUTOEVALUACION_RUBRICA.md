@@ -1,20 +1,20 @@
 # Autoevaluación del equipo · Validación y Verificación de Software
 
-Nos asignamos **90/100** con la evidencia de esta entrega. Aplicamos la escala **0, 5 o 10** por criterio y tomamos como referencia la valoración de **45/100** del commit `1581144`. La proyección de **95–100/100** depende de actualizar las incidencias en GitHub y de cómo se valore su historial. [Informe de práctica](INFORME.md)
+Nos asignamos **95/100** con las incidencias ya publicadas. Aplicamos la escala **0, 5 o 10** por criterio y tomamos como referencia la valoración de **45/100** del commit `1581144`. El máximo defendible es **100/100** si se da la puntuación completa al criterio 9 al valorar el registro de la entrega. [Informe de práctica](INFORME.md)
 
-| Criterio | Valoración inicial | Nuestra valoración | Proyección |
+| Criterio | Valoración inicial | Nuestra valoración | Máximo defendible |
 |---|---:|---:|---:|
 | 1 · Pruebas unitarias de caja negra | 0 | 10 | 10 |
 | 2 · Análisis funcional estático con SpotBugs | 5 | 10 | 10 |
-| 3 · Análisis no funcional estático con CheckStyle | 5 | 5 | 10 |
+| 3 · Análisis no funcional estático con CheckStyle | 5 | 10 | 10 |
 | 4 · Pruebas de integración de caja negra | 0 | 10 | 10 |
 | 5 · Arquitectura con ArchUnit | 5 | 10 | 10 |
 | 6 · Rendimiento con JETM | 5 | 10 | 10 |
 | 7 · Cobertura con JaCoCo | 5 | 10 | 10 |
 | 8 · Mutación con PIT | 5 | 10 | 10 |
-| 9 · Informe de discrepancias en GitHub | 5 | 5 | 5–10 |
+| 9 · Informe de discrepancias en GitHub | 5 | 5 | 10 |
 | 10 · Efectividad de las pruebas | 10 | 10 | 10 |
-| **Total** | **45** | **90** | **95–100** |
+| **Total** | **45** | **95** | **100** |
 
 ## 1. Pruebas unitarias de caja negra · 10/10
 
@@ -24,9 +24,9 @@ Nos damos 10 porque cada clase del dominio tiene su propio archivo de pruebas y 
 
 Nos damos 10 por aplicar la herramienta y convertir hallazgos en comprobaciones reproducibles. SpotBugs registró **0 avisos High y 31 Medium**. A partir de `EI_EXPOSE_REP`, demostramos que se puede activar un puerto modificando el array devuelto por `Player.getPorts()`. Revisamos también el `switch` del descarte y la comprobación de nulidad del layout, documentando el efecto observado de cada aviso. [Resultados de SpotBugs](INFORME.md#spotbugs-482)
 
-## 3. CheckStyle · 5/10
+## 3. CheckStyle · 10/10
 
-Nos damos 5 porque ejecutamos el análisis y documentamos las **1.097 infracciones** en `src/`. Preparar los hallazgos específicos de `TodoComment` y `MagicNumber` permite pasar del recuento a tareas concretas. Para defender 10 queda registrar esas tareas y actualizar la descripción y el estado de #14 en GitHub. El comando usa el alcance de producción de la medición inicial. [Resultados de CheckStyle](INFORME.md#checkstyle-93) · [Borradores de estilo](ISSUES_PARA_ABRIR.md#todo-comercio)
+Nos damos 10 porque ejecutamos el análisis, documentamos las **1.097 infracciones** en `src/` y publicamos dos tareas concretas derivadas de `TodoComment` y `MagicNumber`. También corregimos el diagnóstico de #14 y la reclasificamos como no planificada. El análisis conserva el alcance de producción de la medición inicial. [Resultados de CheckStyle](INFORME.md#checkstyle-93) · [#42](https://github.com/leafar005/catan_VVS/issues/42) · [#43](https://github.com/leafar005/catan_VVS/issues/43)
 
 ## 4. Pruebas de integración de caja negra · 10/10
 
@@ -50,7 +50,7 @@ Nos damos 10 porque usamos los supervivientes para mejorar casos concretos, como
 
 ## 9. Informe de discrepancias en GitHub · 5/10
 
-Nos damos 5 porque preparamos cada discrepancia con un objetivo, una referencia de código y pasos de reproducción, pero siguen pendientes cambios en GitHub. Hay que reclasificar #14, reabrir #15 y #16 y publicar los nuevos hallazgos. El estado de esas incidencias y el tratamiento del historial condicionan la subida a 10. [Textos para GitHub](ISSUES_PARA_ABRIR.md)
+Conservamos una valoración prudente de 5 por el historial de incidencias que agrupan varios objetivos. Publicamos 20 incidencias con objetivos concretos, referencias y pasos de reproducción. También reclasificamos #14, reabrimos #15 y #16 y añadimos la reproducción adicional a #22. Si se evalúa el registro de esta entrega, la evidencia permite defender 10. [Registro de incidencias](ISSUES_PARA_ABRIR.md)
 
 ## 10. Efectividad de las pruebas · 10/10
 

@@ -302,7 +302,7 @@ class GameTest {
         }
 
         @Test
-        @Disabled("Issue pendiente (descarte-tipo): halfCards descuenta LUMBER aunque no se posea")
+        @Disabled("Issue #26: halfCards descuenta LUMBER aunque no se posea")
         void halfCards_doesNotDiscardUnavailableLumber() {
             player.setNumberResourcesType("BRICK", 8);
 
@@ -378,20 +378,20 @@ class GameTest {
         }
 
         @Test
-        @Disabled("Issue pendiente (comercio-vacio): npcTrade acepta una oferta vacía")
+        @Disabled("Issue #30: npcTrade acepta una oferta vacía")
         void npcTrade_rejectsEmptyOffer() {
             assertEquals(2, game.npcTrade(player, "ORE", new ArrayList<>()));
         }
 
         @Test
-        @Disabled("Issue pendiente (comercio-compra-invalida): npcTrade intenta entregar un recurso inexistente")
+        @Disabled("Issue #31: npcTrade intenta entregar un recurso inexistente")
         void npcTrade_rejectsUnknownResourceToBuy() {
             player.setNumberResourcesType("BRICK", 4);
             assertEquals(2, game.npcTrade(player, "INVALID", offer("BRICK", 4)));
         }
 
         @Test
-        @Disabled("Issue pendiente (comercio-oferta-invalida): npcTrade intenta cobrar un recurso inexistente")
+        @Disabled("Issue #32: npcTrade intenta cobrar un recurso inexistente")
         void npcTrade_rejectsUnknownResourceOffered() {
             assertEquals(2, game.npcTrade(player, "ORE", offer("INVALID", 4)));
         }
@@ -540,7 +540,7 @@ class GameTest {
         }
 
         @Test
-        @Disabled("Issue pendiente (ciudad-sin-poblados): buyCity permite dejar el contador en negativo")
+        @Disabled("Issue #29: buyCity permite dejar el contador en negativo")
         void buyCity_keepsSettlementCountAtZeroWhenNoneRemain() {
             player.upCity();
             player.upCity();
@@ -644,7 +644,7 @@ class GameTest {
         }
 
         @Test
-        @Disabled("Issue pendiente (ciudad-vertice-vacio): placeCity lanza NPE al consultar el propietario")
+        @Disabled("Issue #28: placeCity lanza NPE al consultar el propietario")
         void placeCity_rejectsUnownedVertex() {
             assertFalse(game.placeCity(player, new VertexLocation(2, 2, 0)));
         }

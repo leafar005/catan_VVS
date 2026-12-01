@@ -36,7 +36,7 @@ La suite de integración de la base tenía 35 casos. Los colaboradores de integr
 
 ArchUnit ejecutó diez reglas de capas, dependencias directas, visibilidad, jerarquía y convención `*Test`. `ImportOption.OnlyIncludeTests` limita la regla de nomenclatura a clases compiladas de pruebas. `support` contiene las dos utilidades de preparación y medición. La regla directa `gameShouldNotDependOnGui` pasa con `GameRunner` en `runner`. Las dependencias indirectas siguen siendo observables mediante la regla de ciclos.
 
-Al activar la regla `slices().matching("(*)..").should().beFreeOfCycles()` en una copia temporal se produjo un único fallo entre las diez reglas de `ArchitectureTest`. ArchUnit mostró cinco recorridos. Tres son ciclos directos (`board ↔ game`, `game ↔ runner` y `gui ↔ runner`) y dos combinan paquetes a través de `runner` y `gui`. El borrador `ciclos-paquetes` contiene la reproducción. [Textos para GitHub](ISSUES_PARA_ABRIR.md#ciclos-paquetes)
+Al activar la regla `slices().matching("(*)..").should().beFreeOfCycles()` en una copia temporal se produjo un único fallo entre las diez reglas de `ArchitectureTest`. ArchUnit mostró cinco recorridos. Tres son ciclos directos (`board ↔ game`, `game ↔ runner` y `gui ↔ runner`) y dos combinan paquetes a través de `runner` y `gui`. La incidencia de ciclos incluye la reproducción. [#44](https://github.com/leafar005/catan_VVS/issues/44)
 
 ## 2. Resultados de las herramientas
 
@@ -74,7 +74,7 @@ El numerador es lo cubierto. Un guion indica que la clase carece de ramas en byt
 
 - `Board` acumula **162 líneas ausentes** en `findLongestRoad` (44), `findAdjacentRoads` (57), `findAdjacentRoadsDFS` (32) y `roadConnectsToOther` (29). El caso vacío y los fallos iniciales tienen reproductores aislados. Ejecutarlos fuera de la suite verde evita incorporar como comportamiento esperado las excepciones de [#17](https://github.com/leafar005/catan_VVS/issues/17) y [#18](https://github.com/leafar005/catan_VVS/issues/18), que impiden ejercitar el recorrido completo. Las otras 240 líneas sí se cubren. Quedan diez ramas de `checkPort`, entre ellas orientaciones que fallan la comprobación de vecinos antes de llegar al método, como `(5,6,0)`, y un salto del `switch` del constructor para filas fuera de 1–5. Los 18 vértices de puerto se ejercitan por la API pública.
 - La rama de salida de la espiral de `Board` depende de que el desierto caiga en la última casilla. Una ejecución previa cubrió 285 ramas de `Board` al observar esta salida y la final cubrió 284. El SUT de ambas ejecuciones es el mismo y las muestras son independientes. El desglose es una lectura de `jacoco.csv` y `jacoco.xml` de la ejecución final.
-- Las 35 instrucciones de bytecode, siete líneas y cinco ramas pendientes de `Game` están en `halfCards`. `input = 0` fuerza la variante de madera. Los casos 1–4 y la salida implícita de `switch` quedan sin ejecutar mediante la API. La suite activa alcanza los 19 métodos. Los reproductores de descarte mixto inválido e impar están en [los borradores](ISSUES_PARA_ABRIR.md#descarte-tipo).
+- Las 35 instrucciones de bytecode, siete líneas y cinco ramas pendientes de `Game` están en `halfCards`. `input = 0` fuerza la variante de madera. Los casos 1–4 y la salida implícita de `switch` quedan sin ejecutar mediante la API. La suite activa alcanza los 19 métodos. Se registró una incidencia para el descarte de un recurso inexistente y otra para el descarte impar. [#26](https://github.com/leafar005/catan_VVS/issues/26) · [#27](https://github.com/leafar005/catan_VVS/issues/27)
 - En `GameRunner` se ejecutan los ocho métodos de estado y el inicializador estático. Quedan el constructor implícito, sin uso para una clase con API estática, y `main` con su `Runnable` anónimo, que crea la ventana Swing en el hilo de eventos.
 - JaCoCo y CheckStyle concentran el alcance en el código de producción `board`, `game` y `runner`. `gui` contiene el flujo de Swing y requiere una estrategia de UI. `lib` contiene código de layout de Oracle. PIT usa las mismas tres áreas como objetivos de mutación. SpotBugs mantiene un alcance de bytecode de producción más amplio porque puede inspeccionar Swing y layout sin levantar la interfaz.
 
@@ -110,7 +110,7 @@ Las dos mutaciones de frontera de `Board.placeStructure` en 279 y 297 están `KI
 
 - **Cinco equivalentes en el dominio observado.** `Settlement.java:17` puede omitir `setType(0)` porque el campo `int` de `Structure` ya comienza en cero. En `Board.java:51` la fila extra entra al `switch` sin ejecutar ningún caso y vuelve a asignar la misma referencia al ladrón. En `Board.java:101`, la frontera inclusiva compara un índice par con un límite impar. El mutante aritmético del mismo sitio permite una vuelta adicional, que termina en la comprobación de los 18 números asignados antes de acceder al array. En `Game.java:67` el mutante puede sustituir el segundo candidato por otro de igual puntuación. La única observación posterior de ese candidato es su puntuación.
 - **Cuatro mutantes de barajado.** Sobreviven las supresiones de `Collections.shuffle` de `Board.java:46`, `Deck.java:32`, `Game.java:36` y `Game.java:144`. Los oráculos verifican composición, validez, transferencia y posiciones controladas. La diferencia residual es la distribución del orden o de la selección entre ejecuciones.
-- **Dos ligados a un defecto existente.** Los cambios de signo en `Player.java:214` y `216` alteran los puntos al perder u obtener Gran Ejército. Los oráculos correctos de ambos cambios de estado están desactivados hasta que el SUT aplique dos puntos. Las pruebas activas comprueban el indicador y los casos sin transición. [Reproductores de Gran Ejército](ISSUES_PARA_ABRIR.md#gran-ejercito)
+- **Dos ligados a un defecto existente.** Los cambios de signo en `Player.java:214` y `216` alteran los puntos al perder u obtener Gran Ejército. Los oráculos correctos de ambos cambios de estado están desactivados hasta que el SUT aplique dos puntos. Las pruebas activas comprueban el indicador y los casos sin transición. [#34](https://github.com/leafar005/catan_VVS/issues/34)
 
 ### SpotBugs 4.8.2
 
@@ -119,13 +119,13 @@ El informe XML registró **0 High y 31 Medium**. La distribución es 7 en `board
 - `EI_EXPOSE_REP` en `Player.getPorts` se reprodujo al activar un puerto mediante el array devuelto. Este defecto no requiere una partida. Las demás exposiciones de objetos compartidos se deben valorar según los contratos de sus llamadores.
 - `SF_SWITCH_NO_DEFAULT` apunta al `switch` de `Game.halfCards`. El defecto ejecutable es el selector fijado a cero, que puede producir madera negativa. Un `default` por sí solo no cambia esa rama.
 - `RCN_REDUNDANT_NULLCHECK_WOULD_HAVE_BEEN_A_NPE` en `GraphPaperLayout.java:221` señala que `Hashtable.get(c)` sucede antes de comprobar `c != null`. El uso habitual de `Container.getComponent(i)` con índices válidos entrega un componente. Se registró como hallazgo estático sobre la comprobación defensiva del layout.
-- La corrección histórica de [#1](https://github.com/leafar005/catan_VVS/issues/1) cambió comparaciones a `str.equals(...)` en `b0b7d42`. Con una mano poblada y un subtipo no nulo, los casos `hasCard(null)` y `removeCard(null)` ahora fallan con NPE. Hay un reproductor y un borrador por método. [Textos para GitHub](ISSUES_PARA_ABRIR.md#abrir-issues-derivadas-de-herramientas)
+- La corrección histórica de [#1](https://github.com/leafar005/catan_VVS/issues/1) cambió comparaciones a `str.equals(...)` en `b0b7d42`. Con una mano poblada y un subtipo no nulo, los casos `hasCard(null)` y `removeCard(null)` ahora fallan con NPE. Cada método tiene su propia incidencia y reproductor. [#35](https://github.com/leafar005/catan_VVS/issues/35) · [#36](https://github.com/leafar005/catan_VVS/issues/36)
 
 ### CheckStyle 9.3
 
 `sun_checks.xml` registró **1.097 infracciones** en `src/`. `Board` aporta 542, `Game` 191, `Player` 122, `GameRunner` 50 y las demás clases de `board` 192. Los grupos más frecuentes fueron `LineLength` (248), `JavadocStyle` (123), `MagicNumber` (115), `FinalParameters` (113) y `RegexpSingleline` (101).
 
-Se conserva el alcance de producción de la medición base para comparar el mismo conjunto de fuentes. `includeTestSourceDirectory` sigue desactivado. ArchUnit verifica la convención de nombres de las suites y el análisis sintáctico verificó el número de aserciones. CheckStyle reportó tres `TodoComment` en `Game` (181, 273 y 478). El TODO de `findLongestRoad` en `Board.java:495` carece de dos puntos y no figura entre esos tres resultados. Los borradores de estilo concretan el TODO del comercio y los límites sin nombre de las tres compras de piezas. [Reclasificación de #14](ISSUES_PARA_ABRIR.md#14--reclasificar-como-deuda-de-estilo)
+Se conserva el alcance de producción de la medición base para comparar el mismo conjunto de fuentes. `includeTestSourceDirectory` sigue desactivado. ArchUnit verifica la convención de nombres de las suites y el análisis sintáctico verificó el número de aserciones. CheckStyle reportó tres `TodoComment` en `Game` (181, 273 y 478). El TODO de `findLongestRoad` en `Board.java:495` carece de dos puntos y no figura entre esos tres resultados. El TODO del comercio y los límites sin nombre de las tres compras de piezas se siguen por separado. [#42](https://github.com/leafar005/catan_VVS/issues/42) · [#43](https://github.com/leafar005/catan_VVS/issues/43)
 
 ## 3. Requisitos no funcionales · JETM
 
@@ -153,20 +153,43 @@ Cada requisito usa 100 invocaciones de calentamiento sin contar y 300 muestras r
 | [#11](https://github.com/leafar005/catan_VVS/issues/11) | Abierta | `Board.placeCity` conserva la instancia `Settlement`. `BoardTest#city_structureBecomesCityInstance`. |
 | [#12](https://github.com/leafar005/catan_VVS/issues/12) | Abierta | El constructor de `Game` falla si `GameRunner.players` está vacío. `PlayerBoardIntegrationTest#constructor_runsWithoutInitializingRunner`. |
 | [#13](https://github.com/leafar005/catan_VVS/issues/13) | Abierta | `winningPlayer` devuelve `null` con un ganador único en la posición 0. `PlayerBoardIntegrationTest.GameOverAndWinnerTests#winningPlayer_findsWinnerAtFirstIndexAfterShuffle`. |
-| [#14](https://github.com/leafar005/catan_VVS/issues/14) | Cerrada como completada | Deuda de estilo vigente. Borrador de reclasificación con alcance y conteo verificados. |
-| [#15](https://github.com/leafar005/catan_VVS/issues/15) | Cerrada como completada | Dos instancias `new Location(2, 2)` no se comparan por valor. `LocationTest.EqualityTests#equals_comparesTwoDistinctInstancesByCoordinates`. |
-| [#16](https://github.com/leafar005/catan_VVS/issues/16) | Cerrada como completada | El pago en `Game` no entrega la carta. `SideBar` sí completa la secuencia. `GameDeckIntegrationTest#buyDevCard_deliversOneCardWithoutAnyGuiCall`. |
+| [#14](https://github.com/leafar005/catan_VVS/issues/14) | Cerrada como no planificada | Diagnóstico corregido. El TODO y los números mágicos se siguen en [#42](https://github.com/leafar005/catan_VVS/issues/42) y [#43](https://github.com/leafar005/catan_VVS/issues/43). |
+| [#15](https://github.com/leafar005/catan_VVS/issues/15) | Reabierta | Dos instancias `new Location(2, 2)` no se comparan por valor. `LocationTest.EqualityTests#equals_comparesTwoDistinctInstancesByCoordinates`. |
+| [#16](https://github.com/leafar005/catan_VVS/issues/16) | Reabierta | El pago en `Game` no entrega la carta. `SideBar` sí completa la secuencia. `GameDeckIntegrationTest#buyDevCard_deliversOneCardWithoutAnyGuiCall`. |
 | [#17](https://github.com/leafar005/catan_VVS/issues/17) | Abierta | `findLongestRoad` accede a `get(size())`. `BoardTest#longest_singleRoadOrientation0_isOne`. |
 | [#18](https://github.com/leafar005/catan_VVS/issues/18) | Abierta | `findAdjacentRoads` consulta orientación 0 fija. `BoardTest#longest_singleRoadOrientation1_isOne`. |
 | [#19](https://github.com/leafar005/catan_VVS/issues/19) | Abierta | Un jugador sin carreteras obtiene longitud 1. `BoardTest#longest_noRoads_isZero`. |
 | [#20](https://github.com/leafar005/catan_VVS/issues/20) | Abierta | `distributeResources(0)` lanza NPE al consultar el tipo de una casilla de mar. `BoardTest#distribute_roll0_doesNotThrow`. |
 | [#21](https://github.com/leafar005/catan_VVS/issues/21) | Abierta | `placeStructureNoRoad` permite un poblado en un vértice rodeado de mar. `BoardTest#noRoad_seaVertex_returnsFalse`. |
-| [#22](https://github.com/leafar005/catan_VVS/issues/22) | Abierta | Se puede mover el ladrón al mar por `Board` y por `Game`. `BoardTest#moveRobber_seaTile_returnsFalse` y `GameTest#moveRobber_rejectsSeaTile`. |
+| [#22](https://github.com/leafar005/catan_VVS/issues/22) | Abierta | Se puede mover el ladrón al mar por `Board` y por `Game`. `BoardTest#moveRobber_seaTile_returnsFalse` y `GameTest#moveRobber_rejectsSeaTile`. [Comentario con la reproducción](https://github.com/leafar005/catan_VVS/issues/22#issuecomment-7322963134). |
 | [#23](https://github.com/leafar005/catan_VVS/issues/23) | Abierta | `placeRoad` atraviesa un poblado rival. `BoardTest#road_cannotPassThroughRivalSettlement`. |
 
-### Incidencias pendientes de número
+### Incidencias publicadas desde la auditoría
 
-Los borradores incluyen **16 discrepancias funcionales** con test, una regla de ciclos, un análisis estático del layout y dos hallazgos de estilo. Cada motivo con `Issue pendiente` remite al identificador de su borrador. GitHub confirmó el estado de las issues existentes y la publicación de los borradores queda pendiente. [Textos para GitHub](ISSUES_PARA_ABRIR.md)
+Se abrieron 20 incidencias, que incluyen 16 discrepancias funcionales con reproductor, un hallazgo sobre ciclos de dependencias, un hallazgo estático del layout y dos tareas de estilo. El registro conserva las técnicas y los pasos de reproducción. [Registro de incidencias](ISSUES_PARA_ABRIR.md)
+
+| Issue | Hallazgo |
+|---|---|
+| [#25](https://github.com/leafar005/catan_VVS/issues/25) | Game.buyDevCard cobra tres recursos cuando la baraja está vacía |
+| [#26](https://github.com/leafar005/catan_VVS/issues/26) | Game.halfCards descarta madera aunque la mano no contenga madera |
+| [#27](https://github.com/leafar005/catan_VVS/issues/27) | Game.halfCards descarta cinco cartas de una mano de nueve |
+| [#28](https://github.com/leafar005/catan_VVS/issues/28) | Game.placeCity lanza NullPointerException en un vértice vacío |
+| [#29](https://github.com/leafar005/catan_VVS/issues/29) | Game.buyCity deja al jugador con un número negativo de poblados |
+| [#30](https://github.com/leafar005/catan_VVS/issues/30) | Game.npcTrade devuelve éxito con una oferta vacía |
+| [#31](https://github.com/leafar005/catan_VVS/issues/31) | Game.npcTrade cobra antes de detectar un recurso solicitado inválido |
+| [#32](https://github.com/leafar005/catan_VVS/issues/32) | Game.npcTrade lanza NullPointerException con un recurso desconocido en la oferta |
+| [#33](https://github.com/leafar005/catan_VVS/issues/33) | Road.setOwner añade una carretera a la lista de un jugador al que rechaza como dueño |
+| [#34](https://github.com/leafar005/catan_VVS/issues/34) | Player.setHasLargestArmy aplica una bonificación de un PV donde corresponden dos |
+| [#35](https://github.com/leafar005/catan_VVS/issues/35) | Player.hasCard(null) lanza NullPointerException con la mano poblada |
+| [#36](https://github.com/leafar005/catan_VVS/issues/36) | Player.removeCard(null) lanza NullPointerException con la mano poblada |
+| [#37](https://github.com/leafar005/catan_VVS/issues/37) | Player.hasResources considera disponible un recurso desconocido |
+| [#38](https://github.com/leafar005/catan_VVS/issues/38) | GameRunner.prevPlayer usa el índice -1 al retroceder desde el primer jugador |
+| [#39](https://github.com/leafar005/catan_VVS/issues/39) | GameRunner.nextPlayer intenta acceder al cuarto jugador en una partida de tres |
+| [#40](https://github.com/leafar005/catan_VVS/issues/40) | Player.getPorts permite activar un puerto desde el array devuelto |
+| [#41](https://github.com/leafar005/catan_VVS/issues/41) | GraphPaperLayout.getLargestCellSize comprueba el componente nulo después de consultar la tabla |
+| [#42](https://github.com/leafar005/catan_VVS/issues/42) | Actualizar el TODO de validación de ratios en Game.npcTrade |
+| [#43](https://github.com/leafar005/catan_VVS/issues/43) | Dar nombre a los límites de piezas en las compras de Game |
+| [#44](https://github.com/leafar005/catan_VVS/issues/44) | Eliminar ciclos entre paquetes de producción para poder activar la regla de ArchUnit |
 
 Se ejecutaron los **30 métodos con `@Disabled` uno por uno**, desactivando `DisabledCondition` y seleccionando un único método por invocación en una copia de pruebas. En cada ejecución Surefire registró un caso y el fallo o error descrito. El `@ArchIgnore` de ciclos se levantó por separado y falló solo esa regla. La suite normal conserva las 31 omisiones.
 

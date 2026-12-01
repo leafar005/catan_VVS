@@ -52,7 +52,7 @@ class RoadTest {
     }
 
     @Test
-    @Disabled("Issue pendiente (carretera-ajena): setOwner añade la carretera al segundo solicitante")
+    @Disabled("Issue #33: setOwner añade la carretera al segundo solicitante")
     void setOwner_doesNotAddRoadToRejectedOwnersList() {
         Player rival = new Player("Rival", null);
         road.setOwner(owner);

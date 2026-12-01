@@ -67,7 +67,7 @@ class ArchitectureTest {
             classes().that().haveFullyQualifiedName(Structure.class.getName())
                     .should().haveModifier(JavaModifier.ABSTRACT);
 
-    @ArchIgnore(reason = "Issue pendiente (ciclos-paquetes): board ↔ game, game ↔ runner y gui ↔ runner")
+    @ArchIgnore(reason = "Issue #44: board ↔ game, game ↔ runner y gui ↔ runner")
     @ArchTest
     static final ArchRule productionPackagesShouldBeFreeOfCycles =
             slices().matching("(*)..").should().beFreeOfCycles();

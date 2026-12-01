@@ -1,6 +1,6 @@
 # Autoevaluación del equipo · Validación y Verificación de Software
 
-Nos asignamos **90/100** con la evidencia de esta entrega. Aplicamos la escala **0, 5 o 10** por criterio y tomamos como referencia la valoración de **45/100** del commit `1581144`. La proyección de **95–100/100** depende de actualizar las incidencias en GitHub y de cómo se valore su historial. [Informe de práctica](INFORME.md) · [Informe de defensa](INFORME_DEFENSA_RUBRICA_v2.md)
+Nos asignamos **90/100** con la evidencia de esta entrega. Aplicamos la escala **0, 5 o 10** por criterio y tomamos como referencia la valoración de **45/100** del commit `1581144`. La proyección de **95–100/100** depende de actualizar las incidencias en GitHub y de cómo se valore su historial. [Informe de práctica](INFORME.md)
 
 | Criterio | Valoración inicial | Nuestra valoración | Proyección |
 |---|---:|---:|---:|
